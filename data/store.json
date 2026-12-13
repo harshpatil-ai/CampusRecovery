@@ -1,0 +1,26 @@
+{
+  "users": [
+    {
+      "id": "usr_1796884758968_2857b9",
+      "firstName": "Harsh",
+      "middleName": "",
+      "lastName": "Patil",
+      "name": "Harsh Patil",
+      "collegeName": "DYPCOEI",
+      "country": "India",
+      "state": "Maharashtra",
+      "city": "Dhule",
+      "rollNo": "12254",
+      "prn": "251110118",
+      "mobileNo": "8177837882",
+      "department": "Computer Engineering",
+      "year": "Second Year",
+      "email": "harshpatil5787@gmail.com",
+      "passwordHash": "62f95b39bfe31110c0b8aafbe028cf2f:279931ccf28ade306e61000dd069e00dd714f19230f171190757f3e21721063ad12c29f814e98cdada191512b758f49bd62fe1813d236e4427962b34abc4b2fd",
+      "createdAt": "2026-12-10T06:39:19.065Z"
+    }
+  ],
+  "items": [],
+  "messages": [],
+  "claims": []
+}

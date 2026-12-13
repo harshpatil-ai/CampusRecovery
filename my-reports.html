@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Reports &amp; Claims | CampusRecovery</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .report-item-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 210px;
+    }
+
+    .report-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-hairline);
+      background: #EEF2FF;
+      flex-shrink: 0;
+    }
+
+    .report-thumb-fallback {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: linear-gradient(135deg, #EEF2FF 0%, #E0F2FE 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .report-item-title {
+      font-weight: 600;
+      color: var(--ink-primary);
+      line-height: 1.3;
+    }
+
+    .report-item-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-danger-sm {
+      min-height: 32px;
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #FECDD3;
+      background: #E11D48;
+      color: #FFFFFF;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger-sm:hover {
+      background: #BE123C;
+    }
+
+    .qa-thread-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+    }
+
+    .qa-entry {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-hairline);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="dashboard.html" class="brand-wordmark">
+        <span class="brand-mark-svg" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path>
+            <circle cx="12" cy="11" r="2.5"></circle>
+          </svg>
+        </span>
+        <span>CampusRecovery</span>
+      </a>
+      <nav class="site-nav" id="primaryNav" aria-label="Primary Navigation">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="lost.html">Lost Query</a>
+        <a href="found.html">Found Report</a>
+        <a href="my-reports.html" class="active">My Reports</a>
+        <a href="search.html">Browse All</a>
+        <a href="index.html">Campus Home</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="headerLogoutBtn">Sign Out</button>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="page-banner">
+    <div class="container" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+      <div>
+        <a href="dashboard.html" class="section-link" style="display: inline-block; margin-bottom: 10px;">&larr; Back to Dashboard</a>
+        <h1 style="font-size: clamp(1.65rem, 3vw, 2.2rem); margin-bottom: 6px;">My Reports &amp; Claims</h1>
+        <p style="max-width: 640px;">
+          Manage your submitted lost/found reports, edit or resolve entries, view handover tokens, and track ownership verification claims.
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="lost.html" class="btn btn-secondary btn-sm">+ Report Lost</a>
+        <a href="found.html" class="btn btn-primary btn-sm">+ Report Found</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="section" style="padding-top: 30px;">
+    <div class="container">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
+        <div class="segmented-tabs" role="tablist" aria-label="My Reports sections">
+          <button type="button" class="segmented-tab active" data-report-tab="LOST">My Lost Reports</button>
+          <button type="button" class="segmented-tab" data-report-tab="FOUND">My Found Reports</button>
+          <button type="button" class="segmented-tab" data-report-tab="CLAIMS">My Claims Tracker</button>
+          <button type="button" class="segmented-tab" data-report-tab="INCOMING">Claims On My Found Items</button>
+        </div>
+        <span style="font-size: 13px; color: var(--ink-muted);" id="tabSummaryCount">0 records</span>
+      </div>
+
+      <div id="pageNotice" class="notice-banner" style="margin-bottom: 18px;" role="status" aria-live="polite"></div>
+
+      <div class="data-table-wrap">
+        <div id="reportsTableWrap"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Edit Report Modal -->
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Update Submission</p>
+          <h2 id="editModalTitle" style="font-size: 20px;">Edit Report</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeEditBtn" aria-label="Close edit modal">&times;</button>
+      </div>
+
+      <form id="editForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="editItemName">Item Name</label>
+          <input type="text" id="editItemName" class="form-input" required>
+        </div>
+
+        <div class="form-grid" style="gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="editCategory">Category</label>
+            <select id="editCategory" class="form-select" required>
+              <option>ID Card</option>
+              <option>Wallet</option>
+              <option>Mobile</option>
+              <option>Electronics</option>
+              <option>Laptop</option>
+              <option>Bag</option>
+              <option>Keys</option>
+              <option>Watch</option>
+              <option>Books</option>
+              <option>Bottle</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editLocation">Campus Location</label>
+            <select id="editLocation" class="form-select" required>
+              <option>Library</option>
+              <option>Canteen</option>
+              <option>Classroom</option>
+              <option>Laboratory</option>
+              <option>Parking</option>
+              <option>Hostel</option>
+              <option>Auditorium</option>
+              <option>Sports Ground</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="editCustodyGroup" style="display: none;">
+          <label class="form-label" for="editCurrentLocation">Current Holding Location</label>
+          <select id="editCurrentLocation" class="form-select">
+            <option>Security Office</option>
+            <option>Department Office</option>
+            <option>Library Desk</option>
+            <option>With Finder (Temporary)</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="editUrgencyGroup" style="display: none;">
+          <label class="form-label" for="editUrgency">Priority</label>
+          <select id="editUrgency" class="form-select">
+            <option value="Normal">Normal</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="editRewardGroup" style="display: none;">
+          <label class="form-label" for="editReward">Reward / Appreciation Note (Optional)</label>
+          <input type="text" id="editReward" class="form-input" maxlength="80">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editDescription">Public Description</label>
+          <textarea id="editDescription" class="form-textarea"></textarea>
+        </div>
+
+        <div id="editNotice" class="notice-banner" role="status"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Claim Q&A & Verification Modal -->
+  <div class="modal-backdrop" id="qaModal" role="dialog" aria-modal="true" aria-labelledby="qaModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Claim Verification Q&amp;A</p>
+          <h2 id="qaModalTitle" style="font-size: 20px;">Claim Details</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeQaBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div id="qaClaimMeta" style="font-size: 13px; color: var(--ink-secondary); margin-bottom: 12px;"></div>
+      <div class="qa-thread-box" id="qaThreadBox"></div>
+
+      <form id="qaForm" style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="qaInput">Send Question or Verification Answer</label>
+          <input type="text" id="qaInput" class="form-input" maxlength="300" placeholder="Type a verification question or answer...">
+        </div>
+        <div id="qaNotice" class="notice-banner" role="status"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div id="qaFinderActions" style="display: none; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="verifyClaimBtn">Mark Verified</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="markReturnedFromClaimBtn">Mark Returned (+10 pts)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="rejectClaimBtn">Reject</button>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="sendQaBtn" style="margin-left: auto;">Send Message</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
+      <div class="footer-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="lost.html">Lost Query</a>
+        <a href="found.html">Found Report</a>
+        <a href="search.html">Browse Directory</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async function () {
+      const ok = await window.CampusPortal.requireSession();
+      if (!ok) return;
+
+      document.getElementById("headerLogoutBtn").addEventListener("click", function () {
+        window.CampusPortal.clearToken();
+        window.location.href = "login.html";
+      });
+
+      const esc = window.CampusPortal.escapeHtml;
+      const fmt = window.CampusPortal.formatTimeAgo;
+      const pageNotice = document.getElementById("pageNotice");
+      const wrap = document.getElementById("reportsTableWrap");
+      const summaryCount = document.getElementById("tabSummaryCount");
+
+      const params = new URLSearchParams(window.location.search);
+      const initialTab = (params.get("tab") || "LOST").toUpperCase();
+      let deepClaimId = params.get("claim") || "";
+      let activeTab = ["LOST", "FOUND", "CLAIMS", "INCOMING"].includes(initialTab) ? initialTab : "LOST";
+
+      let data = { myLost: [], myFound: [], myClaims: [], incomingClaims: [] };
+      let editingItem = null;
+      let activeClaim = null;
+      let activeClaimIsFinder = false;
+
+      document.querySelectorAll("[data-report-tab]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-report-tab") === activeTab);
+      });
+
+      function statusBadgeClass(st) {
+        const up = String(st || "").toUpperCase();
+        if (up === "RETURNED" || up === "FOUND" || up === "VERIFIED") return "status-found";
+        if (up === "AWAITING DROP-OFF" || up === "PENDING" || up === "NEEDS INFO") return "status-pending";
+        return "status-lost";
+      }
+
+      function renderTable() {
+        if (activeTab === "CLAIMS" || activeTab === "INCOMING") {
+          const list = activeTab === "INCOMING" ? data.incomingClaims : data.myClaims;
+          summaryCount.textContent = `${list.length} claim${list.length === 1 ? "" : "s"}`;
+          if (list.length === 0) {
+            wrap.innerHTML = `
+              <div style="padding: 44px 20px; text-align: center;">
+                <h3 style="font-size: 17px; margin-bottom: 6px;">${activeTab === "INCOMING" ? "No incoming claims yet" : "No claims submitted yet"}</h3>
+                <p style="font-size: 14px; color: var(--ink-muted); margin-bottom: 16px;">
+                  ${activeTab === "INCOMING" ? "When someone claims an item you found, their verification details appear here." : "When you spot your belonging in Browse, click Claim Item to start verification."}
+                </p>
+                <a href="search.html?view=FOUND" class="btn btn-primary btn-sm">Browse Found Items</a>
+              </div>
+            `;
+            return;
+          }
+
+          wrap.innerHTML = `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Item &amp; Claim Code</th>
+                  <th>Color &amp; Brand</th>
+                  <th>Unique Mark</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Verification Q&amp;A</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list
+                  .map(function (c) {
+                    const qCount = Array.isArray(c.qaThread) ? c.qaThread.length : 0;
+                    return `
+                      <tr>
+                        <td>
+                          <div class="report-item-title">${esc(c.itemName)}</div>
+                          <div class="report-item-sub tabular-nums">${esc(c.claimCode || c.id)}</div>
+                        </td>
+                        <td>${esc(c.color)}${c.brand ? " &middot; " + esc(c.brand) : ""}</td>
+                        <td>${esc(c.uniqueMark)}</td>
+                        <td class="tabular-nums">${esc(c.date)}</td>
+                        <td><span class="status-label ${statusBadgeClass(c.status)}">${esc(String(c.status || "Pending").toUpperCase())}</span></td>
+                        <td style="text-align: right; white-space: nowrap;">
+                          <button type="button" class="btn btn-secondary btn-sm" data-open-qa="${esc(c.id)}">Q&amp;A (${qCount})</button>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+
+          wrap.querySelectorAll("[data-open-qa]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const cid = btn.getAttribute("data-open-qa");
+              const pool = activeTab === "INCOMING" ? data.incomingClaims : data.myClaims;
+              activeClaim = pool.find(function (c) { return String(c.id) === String(cid); });
+              activeClaimIsFinder = activeTab === "INCOMING";
+              if (activeClaim) openQaModal();
+            });
+          });
+          return;
+        }
+
+        const items = activeTab === "FOUND" ? data.myFound : data.myLost;
+        summaryCount.textContent = `${items.length} report${items.length === 1 ? "" : "s"}`;
+
+        if (items.length === 0) {
+          wrap.innerHTML = `
+            <div style="padding: 44px 20px; text-align: center;">
+              <h3 style="font-size: 17px; margin-bottom: 6px;">No ${activeTab === "FOUND" ? "Found" : "Lost"} reports yet</h3>
+              <p style="font-size: 14px; color: var(--ink-muted); margin-bottom: 16px;">
+                Submit a report using the button above to track it here with edit, token, and status controls.
+              </p>
+              <a href="${activeTab === "FOUND" ? "found.html" : "lost.html"}" class="btn btn-primary btn-sm">
+                + Report ${activeTab === "FOUND" ? "Found" : "Lost"} Item
+              </a>
+            </div>
+          `;
+          return;
+        }
+
+        wrap.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Category</th>
+                <th>${activeTab === "FOUND" ? "Found At / Holding" : "Last Seen"}</th>
+                <th>${activeTab === "FOUND" ? "Date Found" : "Date Lost"}</th>
+                <th>Status</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items
+                .map(function (item) {
+                  const thumb = item.image
+                    ? `<img class="report-thumb" src="${esc(item.image)}" alt="${esc(item.itemName)}">`
+                    : `<div class="report-thumb-fallback" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                           <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                           <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                           <polyline points="21 15 16 10 5 21"></polyline>
+                         </svg>
+                       </div>`;
+
+                  const displayStatus = item.status === "LOST" ? "OPEN" : item.status;
+                  const locText =
+                    activeTab === "FOUND"
+                      ? `${item.location} (${item.currentLocation || "Desk"})`
+                      : item.location;
+
+                  return `
+                    <tr>
+                      <td>
+                        <div class="report-item-cell">
+                          ${thumb}
+                          <div>
+                            <div class="report-item-title">${esc(item.itemName)}</div>
+                            <div class="report-item-sub">
+                              ${
+                                item.handoverToken
+                                  ? `<button type="button" class="token-pill-btn" data-copy-token="${esc(item.handoverToken)}" title="Copy Handover Token">${esc(item.handoverToken)}</button>`
+                                  : ""
+                              }${esc(item.description)}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>${esc(item.category)}</td>
+                      <td>${esc(locText)}</td>
+                      <td class="tabular-nums">${esc(item.date)}</td>
+                      <td><span class="status-label ${statusBadgeClass(displayStatus)}">${esc(displayStatus)}</span></td>
+                      <td style="text-align: right; white-space: nowrap;">
+                        <div style="display: inline-flex; gap: 8px; align-items: center;">
+                          ${
+                            item.status !== "RETURNED"
+                              ? `<button type="button" class="btn btn-primary btn-sm" data-resolve-id="${esc(item.id)}">${activeTab === "FOUND" ? "Mark Returned" : "Mark Resolved"}</button>`
+                              : ""
+                          }
+                          <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${esc(item.id)}">Edit</button>
+                          <button type="button" class="btn-danger-sm" data-delete-id="${esc(item.id)}">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        `;
+
+        wrap.querySelectorAll("[data-copy-token]").forEach(function (tbtn) {
+          tbtn.addEventListener("click", async function () {
+            const token = tbtn.getAttribute("data-copy-token") || "";
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(token);
+              }
+              window.CampusPortal.renderNotice(pageNotice, "success", `Copied Handover Token: ${token}`);
+            } catch {
+              window.CampusPortal.renderNotice(pageNotice, "info", `Handover Token: ${token}`);
+            }
+          });
+        });
+
+        wrap.querySelectorAll("[data-resolve-id]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-resolve-id");
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(id)}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: "RETURNED" }),
+              });
+              window.CampusPortal.renderNotice(pageNotice, "success", "Item marked as returned/resolved.");
+              await loadMyReports();
+            } catch (err) {
+              window.CampusPortal.renderNotice(pageNotice, "error", err.message || "Could not update status.");
+              btn.disabled = false;
+            }
+          });
+        });
+
+        wrap.querySelectorAll("[data-edit-id]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const id = btn.getAttribute("data-edit-id");
+            const pool = activeTab === "FOUND" ? data.myFound : data.myLost;
+            editingItem = pool.find(function (i) { return String(i.id) === String(id); });
+            if (!editingItem) return;
+            document.getElementById("editItemName").value = editingItem.itemName || "";
+            document.getElementById("editCategory").value = editingItem.category || "Other";
+            document.getElementById("editLocation").value = editingItem.location || "Other";
+            document.getElementById("editDescription").value = editingItem.description || "";
+            document.getElementById("editCustodyGroup").style.display = editingItem.type === "FOUND" ? "flex" : "none";
+            document.getElementById("editUrgencyGroup").style.display = editingItem.type === "LOST" ? "flex" : "none";
+            document.getElementById("editRewardGroup").style.display = editingItem.type === "LOST" ? "flex" : "none";
+            if (editingItem.type === "FOUND") {
+              document.getElementById("editCurrentLocation").value = editingItem.currentLocation || "Security Office";
+            } else {
+              document.getElementById("editUrgency").value = editingItem.urgency || "Normal";
+              document.getElementById("editReward").value = editingItem.reward || "";
+            }
+            window.CampusPortal.clearNotice(document.getElementById("editNotice"));
+            document.getElementById("editModal").classList.add("open");
+          });
+        });
+
+        wrap.querySelectorAll("[data-delete-id]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-delete-id");
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(id)}`, {
+                method: "DELETE",
+              });
+              window.CampusPortal.renderNotice(pageNotice, "success", "Report removed permanently.");
+              await loadMyReports();
+            } catch (err) {
+              window.CampusPortal.renderNotice(pageNotice, "error", err.message || "Could not delete report.");
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function renderQaThread() {
+        const box = document.getElementById("qaThreadBox");
+        const thread = Array.isArray(activeClaim && activeClaim.qaThread) ? activeClaim.qaThread : [];
+        if (thread.length === 0) {
+          box.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted); text-align: center;">No Q&amp;A messages yet. Use the box below to ask or answer verification questions.</p>`;
+          return;
+        }
+        box.innerHTML = thread
+          .map(function (entry) {
+            return `
+              <div class="qa-entry">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--accent); margin-bottom: 3px;">
+                  <strong>${esc(entry.senderRole)}</strong>
+                  <span class="tabular-nums" style="color: var(--ink-muted);">${esc(fmt(entry.createdAt))}</span>
+                </div>
+                <div>${esc(entry.text)}</div>
+              </div>
+            `;
+          })
+          .join("");
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function openQaModal() {
+        document.getElementById("qaModalTitle").textContent = `Claim: ${activeClaim.itemName}`;
+        document.getElementById("qaClaimMeta").innerHTML = `
+          <div><strong>Code:</strong> <span class="tabular-nums">${esc(activeClaim.claimCode || activeClaim.id)}</span> &middot; <strong>Status:</strong> ${esc(activeClaim.status)}</div>
+          <div><strong>Claimed Details:</strong> ${esc(activeClaim.color)}${activeClaim.brand ? ", " + esc(activeClaim.brand) : ""} &mdash; ${esc(activeClaim.uniqueMark)}</div>
+        `;
+        const finderActions = document.getElementById("qaFinderActions");
+        finderActions.style.display = activeClaimIsFinder ? "flex" : "none";
+        window.CampusPortal.clearNotice(document.getElementById("qaNotice"));
+        document.getElementById("qaInput").value = "";
+        renderQaThread();
+        document.getElementById("qaModal").classList.add("open");
+      }
+
+      async function loadMyReports() {
+        const res = await window.CampusPortal.apiFetch("/api/my-reports");
+        data = res;
+        renderTable();
+        if (deepClaimId) {
+          const cid = deepClaimId;
+          deepClaimId = "";
+          const foundInMine = (data.myClaims || []).find(function (c) { return String(c.id) === String(cid); });
+          const foundInIncoming = (data.incomingClaims || []).find(function (c) { return String(c.id) === String(cid); });
+          if (foundInMine || foundInIncoming) {
+            activeClaim = foundInMine || foundInIncoming;
+            activeClaimIsFinder = Boolean(!foundInMine && foundInIncoming);
+            openQaModal();
+          }
+        }
+      }
+
+      document.querySelectorAll("[data-report-tab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-report-tab]").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeTab = btn.getAttribute("data-report-tab");
+          renderTable();
+        });
+      });
+
+      function closeEditModal() {
+        document.getElementById("editModal").classList.remove("open");
+        editingItem = null;
+      }
+
+      function closeQaModal() {
+        document.getElementById("qaModal").classList.remove("open");
+        activeClaim = null;
+      }
+
+      document.getElementById("closeEditBtn").addEventListener("click", closeEditModal);
+      document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+      document.getElementById("closeQaBtn").addEventListener("click", closeQaModal);
+
+      document.getElementById("editForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!editingItem) return;
+        const editNotice = document.getElementById("editNotice");
+        const saveBtn = document.getElementById("saveEditBtn");
+        saveBtn.disabled = true;
+        try {
+          await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(editingItem.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              itemName: document.getElementById("editItemName").value.trim(),
+              category: document.getElementById("editCategory").value,
+              location: document.getElementById("editLocation").value,
+              description: document.getElementById("editDescription").value.trim(),
+              currentLocation: document.getElementById("editCurrentLocation").value,
+              urgency: document.getElementById("editUrgency").value,
+              reward: document.getElementById("editReward").value.trim(),
+            }),
+          });
+          closeEditModal();
+          window.CampusPortal.renderNotice(pageNotice, "success", "Report updated.");
+          await loadMyReports();
+        } catch (err) {
+          window.CampusPortal.renderNotice(editNotice, "error", err.message || "Update failed.");
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("qaForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!activeClaim) return;
+        const qaInput = document.getElementById("qaInput");
+        const qaNotice = document.getElementById("qaNotice");
+        const text = qaInput.value.trim();
+        if (!text) return;
+
+        const sendBtn = document.getElementById("sendQaBtn");
+        sendBtn.disabled = true;
+        try {
+          const res = await window.CampusPortal.apiFetch(`/api/claims/${encodeURIComponent(activeClaim.id)}/qa`, {
+            method: "POST",
+            body: JSON.stringify({ text }),
+          });
+          activeClaim.qaThread = res.qaThread || [];
+          qaInput.value = "";
+          renderQaThread();
+          renderTable();
+        } catch (err) {
+          window.CampusPortal.renderNotice(qaNotice, "error", err.message || "Could not send message.");
+        } finally {
+          sendBtn.disabled = false;
+        }
+      });
+
+      async function updateClaimStatus(status) {
+        if (!activeClaim) return;
+        try {
+          await window.CampusPortal.apiFetch(`/api/claims/${encodeURIComponent(activeClaim.id)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status }),
+          });
+          closeQaModal();
+          window.CampusPortal.renderNotice(pageNotice, "success", `Claim marked as ${status}.`);
+          await loadMyReports();
+        } catch (err) {
+          window.CampusPortal.renderNotice(document.getElementById("qaNotice"), "error", err.message || "Update failed.");
+        }
+      }
+
+      document.getElementById("verifyClaimBtn").addEventListener("click", function () {
+        updateClaimStatus("Verified");
+      });
+      document.getElementById("markReturnedFromClaimBtn").addEventListener("click", async function () {
+        if (!activeClaim || !activeClaim.itemId) return;
+        try {
+          await window.CampusPortal.apiFetch(`/api/claims/${encodeURIComponent(activeClaim.id)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "Verified" }),
+          });
+          await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(activeClaim.itemId)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "RETURNED" }),
+          });
+          closeQaModal();
+          window.CampusPortal.renderNotice(pageNotice, "success", "Claim verified, item marked Returned, and +10 Good Samaritan points awarded!");
+          await loadMyReports();
+        } catch (err) {
+          window.CampusPortal.renderNotice(document.getElementById("qaNotice"), "error", err.message || "Could not mark item returned.");
+        }
+      });
+      document.getElementById("rejectClaimBtn").addEventListener("click", function () {
+        updateClaimStatus("Rejected");
+      });
+
+      await loadMyReports();
+    });
+  </script>
+</body>
+</html>

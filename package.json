@@ -1,0 +1,18 @@
+{
+  "name": "college-lost-and-found",
+  "version": "1.0.0",
+  "description": "College Lost & Found Management System",
+  "scripts": {
+    "dev": "node server.js",
+    "build": "node --check server.js && node --check script.js",
+    "lint": "node --check server.js && node --check script.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.9.4"
+  }
+}

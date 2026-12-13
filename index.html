@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusRecovery — College Lost &amp; Found Portal</title>
+  <meta name="description" content="Official College Lost & Found Portal. Report lost items, log found belongings, verify ownership, and broadcast campus recovery alerts with private student profiles.">
+  <meta property="og:title" content="CampusRecovery — College Lost & Found Portal">
+  <meta property="og:description" content="Intelligent College Lost & Found Management System. Lost Less. Recover More.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Landing Page Luminous Pearl Hero & Sapphire Focal Showcase */
+    .landing-hero {
+      padding: 74px 0 68px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .landing-hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-teal);
+      margin-bottom: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .mockup-stage {
+      position: relative;
+      padding: 18px 0 28px;
+    }
+
+    /* Royal Sapphire Showcase Frame for Visual Depth on Light Canvas */
+    .mockup-window {
+      background: linear-gradient(155deg, #0F172A 0%, #172554 58%, #0F3D46 100%);
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 26px 60px rgba(15, 23, 42, 0.18), 0 8px 24px rgba(29, 78, 216, 0.12);
+    }
+
+    .mockup-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .mockup-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .mockup-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .mockup-bar-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #CBD5E1;
+    }
+
+    .mockup-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mockup-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .mockup-kpi {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .mockup-kpi-label {
+      font-size: 11px;
+      color: #CBD5E1;
+      margin-bottom: 4px;
+    }
+
+    .mockup-kpi-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .mockup-preview-split {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 12px;
+    }
+
+    .mockup-panel {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .mockup-panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mockup-line-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #E2E8F0;
+    }
+
+    .mockup-photo-card {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 124px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .mockup-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mockup-photo-caption {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 16px 10px 8px;
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.9), transparent);
+      font-size: 11px;
+      color: #F8FAFC;
+    }
+
+    /* Floating Frosted Porcelain Cards */
+    .floating-chip {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      padding: 11px 14px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: floatGentle 6s ease-in-out infinite;
+    }
+
+    .floating-chip-top {
+      top: -6px;
+      right: -12px;
+    }
+
+    .floating-chip-bottom {
+      bottom: 4px;
+      left: -14px;
+      animation-delay: -3s;
+    }
+
+    .floating-chip-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(29, 78, 216, 0.1);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .floating-chip-bottom .floating-chip-icon {
+      background: rgba(13, 148, 136, 0.12);
+      color: var(--accent-teal);
+    }
+
+    .floating-chip-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      line-height: 1.25;
+    }
+
+    .floating-chip-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Timeline */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      position: relative;
+    }
+
+    .timeline-step {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 255, 0.8) 100%);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-glass);
+      transition: border-color 180ms var(--ease-settle), transform 180ms var(--ease-settle), box-shadow 180ms var(--ease-settle);
+    }
+
+    .timeline-step:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-glass-hover);
+    }
+
+    .timeline-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.12), rgba(13, 148, 136, 0.12));
+      border: 1px solid rgba(29, 78, 216, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* AI Weighted Signal Engine */
+    .ai-engine-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .signal-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .signal-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .signal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .signal-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      overflow: hidden;
+    }
+
+    .signal-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1E40AF, #2563EB, #0D9488);
+    }
+
+    /* Trust & Partnership */
+    .trust-split {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .check-list svg {
+      color: var(--accent-teal);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    @media (max-width: 960px) {
+      .landing-hero-grid,
+      .ai-engine-grid,
+      .trust-split {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .floating-chip-top {
+        right: 8px;
+      }
+
+      .floating-chip-bottom {
+        left: 8px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .timeline-grid,
+      .mockup-preview-split,
+      .mockup-kpi-row {
+        grid-template-columns: 1fr;
+      }
+
+      .floating-chip {
+        position: static;
+        margin-top: 10px;
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="index.html" class="brand-wordmark">
+        <span class="brand-mark-svg" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path>
+            <circle cx="12" cy="11" r="2.5"></circle>
+          </svg>
+        </span>
+        <span>CampusRecovery</span>
+      </a>
+
+      <nav class="site-nav" id="primaryNav" aria-label="Primary Navigation">
+        <a href="index.html" class="active">Home</a>
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#ai-matching">AI Matching</a>
+        <a href="#help">Help</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="login.html" class="btn btn-primary btn-sm" id="heroAuthBtn">Sign In</a>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Luminous Editorial Hero -->
+    <section class="landing-hero">
+      <div class="container">
+        <div class="landing-hero-grid">
+          <div class="hero-copy">
+            <p class="hero-eyebrow">CampusRecovery Platform &middot; College Lost &amp; Found Network</p>
+            <h1 class="hero-title">
+              <span class="hero-gradient-text">Lost Less.</span><br>
+              Recover More.
+            </h1>
+            <p class="hero-description">
+              A secure college Lost &amp; Found platform where verified students post separate Lost or Found reports, broadcast instant campus alerts, and verify ownership safely—while personal profiles stay completely hidden.
+            </p>
+            <div class="hero-actions">
+              <a href="login.html" class="btn btn-primary" id="heroPrimaryCta">Sign In / Create Account</a>
+              <button type="button" class="btn btn-secondary" id="openHeroAiBtn">Ask AI Assistant</button>
+              <a href="#help" class="btn btn-ghost">Need Help?</a>
+            </div>
+          </div>
+
+          <!-- Royal Sapphire Product Dashboard Preview Mockup -->
+          <div class="mockup-stage">
+            <div class="mockup-window" aria-label="CampusRecovery workspace preview">
+              <div class="mockup-bar">
+                <div class="mockup-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="mockup-bar-title">CampusRecovery Portal Preview</span>
+              </div>
+
+              <div class="mockup-body">
+                <div class="mockup-kpi-row">
+                  <div class="mockup-kpi">
+                    <div class="mockup-kpi-label">Lost Intake</div>
+                    <div class="mockup-kpi-val">Separate</div>
+                  </div>
+                  <div class="mockup-kpi">
+                    <div class="mockup-kpi-label">Found Intake</div>
+                    <div class="mockup-kpi-val">Verified</div>
+                  </div>
+                  <div class="mockup-kpi">
+                    <div class="mockup-kpi-label">Identity Shield</div>
+                    <div class="mockup-kpi-val" style="color: #5EEAD4;">Private</div>
+                  </div>
+                </div>
+
+                <div class="mockup-preview-split">
+                  <div class="mockup-panel">
+                    <div class="mockup-panel-title">
+                      <span>Automated Notice Flow</span>
+                      <span style="font-family: var(--font-mono); font-size: 11px; color: #5EEAD4;">Encrypted</span>
+                    </div>
+                    <div class="mockup-line-item">
+                      <span>01. Student Registration</span>
+                      <span style="color: #6EE7B7; font-family: var(--font-mono);">Saved</span>
+                    </div>
+                    <div class="mockup-line-item">
+                      <span>02. Broadcast Notice Sync</span>
+                      <span style="color: #93C5FD; font-family: var(--font-mono);">Auto</span>
+                    </div>
+                    <div class="mockup-line-item">
+                      <span>03. Security Desk Custody</span>
+                      <span style="color: #FDE68A; font-family: var(--font-mono);">Verified</span>
+                    </div>
+                  </div>
+
+                  <div class="mockup-photo-card">
+                    <img
+                      src="/src/assets/images/hero_campus_commons_1796822194083.jpg"
+                      alt="Library and Student Commons Security Desk"
+                      referrerPolicy="no-referrer"
+                    >
+                    <div class="mockup-photo-caption">
+                      Library &amp; Commons Desk &middot; 08:30&ndash;18:00
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="floating-chip floating-chip-top">
+              <div class="floating-chip-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="floating-chip-title">AI Auto-Categorization</div>
+                <div class="floating-chip-sub">Smart clarity &amp; urgency scoring</div>
+              </div>
+            </div>
+
+            <div class="floating-chip floating-chip-bottom">
+              <div class="floating-chip-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="floating-chip-title">Zero-PII Broadcasts</div>
+                <div class="floating-chip-sub">Roll No., PRN &amp; phone stay hidden</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Capability Strip -->
+    <section class="metrics-strip" aria-label="Platform capabilities">
+      <div class="metric-cell">
+        <div class="metric-value tabular-nums">5 Signals</div>
+        <div class="metric-label">Weighted matching across category, description, location, date &amp; image</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-value tabular-nums">2-Track</div>
+        <div class="metric-label">Dedicated Lost Query and Found Report submission flows</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-value tabular-nums">100%</div>
+        <div class="metric-label">Anonymous campus notices with zero public student contact exposure</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-value tabular-nums">Mon&ndash;Sat</div>
+        <div class="metric-label">Campus Security Desk verification hours (08:30&ndash;18:00)</div>
+      </div>
+    </section>
+
+    <!-- Bento Features Section -->
+    <section class="section reveal-on-scroll" id="features">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">Enterprise Campus Capabilities</p>
+            <h2 class="section-title">Designed for speed, verification, and student privacy</h2>
+          </div>
+          <a href="login.html" class="section-link" id="workflowCta">Sign In to Start &rarr;</a>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card span-2">
+            <div>
+              <div class="bento-index">01. Anonymous Campus Broadcast Board</div>
+              <h3>Reach every signed-in student in one instant notice</h3>
+              <p>
+                Every Lost Query and Found Report automatically syncs into the campus notice stream alongside direct broadcasts. Students filter by Lost, Found, or Notice tags without ever seeing another student's Roll No., PRN, or phone number.
+              </p>
+            </div>
+            <a href="login.html" class="bento-action">Open Broadcast Board &rarr;</a>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-index">02. Separate Lost &amp; Found Intake</div>
+              <h3>Clean, distraction-free reporting</h3>
+              <p>
+                Dedicated workflows for Lost Queries (with urgency level and appreciation note) and Found Reports (with Security Desk custody tracking).
+              </p>
+            </div>
+            <a href="login.html" class="bento-action">Sign In to Report &rarr;</a>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-index">03. Ownership Verification</div>
+              <h3>Prove ownership before handover</h3>
+              <p>
+                Claimants submit color, brand, and secret identifying marks privately so Security Desk staff verify rightful owners accurately.
+              </p>
+            </div>
+            <a href="login.html" class="bento-action">View Verification Flow &rarr;</a>
+          </article>
+
+          <article class="bento-card span-2">
+            <div>
+              <div class="bento-index">04. Beginner AI Assistant &amp; Clarity Scoring</div>
+              <h3>Guidance in English or Hinglish, plus instant item scoring</h3>
+              <p>
+                Built-in AI checks help categorize items, flag urgent documents (ID cards, wallets, hostel keys), score description clarity, and answer beginner setup questions with optional Google Search recovery guidance.
+              </p>
+            </div>
+            <button type="button" class="bento-action" style="background: none; border: none; padding: 0; cursor: pointer;" onclick="window.CampusPortal.openAssistant()">Launch AI Assistant &rarr;</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Timeline -->
+    <section class="section reveal-on-scroll" id="how-it-works">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">How It Works</p>
+            <h2 class="section-title">Four steps from report to verified recovery</h2>
+          </div>
+        </div>
+
+        <div class="timeline-grid">
+          <article class="timeline-step">
+            <div class="timeline-num">01</div>
+            <h3 style="font-size: 17px;">Create Student Account</h3>
+            <p style="font-size: 14px; color: var(--ink-secondary);">
+              Register once with College details, Department, Roll No., and PRN. Sign in anytime using Email, PRN, or Roll No.
+            </p>
+          </article>
+
+          <article class="timeline-step">
+            <div class="timeline-num">02</div>
+            <h3 style="font-size: 17px;">Log Lost or Found Item</h3>
+            <p style="font-size: 14px; color: var(--ink-secondary);">
+              Submit in separate Lost or Found sections with photo preview and AI auto-categorization &amp; clarity check.
+            </p>
+          </article>
+
+          <article class="timeline-step">
+            <div class="timeline-num">03</div>
+            <h3 style="font-size: 17px;">Broadcast &amp; Community Tips</h3>
+            <p style="font-size: 14px; color: var(--ink-secondary);">
+              Reports sync into the campus notice stream automatically while students post anonymous sighting tips.
+            </p>
+          </article>
+
+          <article class="timeline-step">
+            <div class="timeline-num">04</div>
+            <h3 style="font-size: 17px;">Verify &amp; Recover Safely</h3>
+            <p style="font-size: 14px; color: var(--ink-secondary);">
+              Submit private ownership marks to claim a found item and collect it at the Security Desk with College ID.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Matching Visualization -->
+    <section class="section reveal-on-scroll" id="ai-matching">
+      <div class="container">
+        <div class="ai-engine-grid">
+          <div>
+            <p class="section-kicker">Intelligent Matching Engine</p>
+            <h2 class="section-title" style="margin-bottom: 14px;">Multi-signal clarity &amp; category matching</h2>
+            <p style="color: var(--ink-secondary); font-size: 15px; line-height: 1.65; margin-bottom: 22px;">
+              CampusRecovery evaluates lost and found submissions across five structured verification signals to surface likely matches early and prevent vague reports.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+              <a href="login.html" class="btn btn-primary btn-sm">Try in Portal &rarr;</a>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.CampusPortal.openAssistant('How does AI matching and scoring work?')">Ask AI How Scoring Works</button>
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding: 28px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
+              <h3 style="font-size: 17px; margin: 0;">Weighted Matching Signal Breakdown</h3>
+              <span class="tabular-nums" style="font-size: 12px; color: var(--accent);">100% Model</span>
+            </div>
+
+            <div class="signal-row">
+              <div class="signal-head">
+                <span>Description &amp; Identifying Marks</span>
+                <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">30%</span>
+              </div>
+              <div class="signal-track"><div class="signal-fill" style="width: 30%;"></div></div>
+            </div>
+
+            <div class="signal-row">
+              <div class="signal-head">
+                <span>Item Category Alignment</span>
+                <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">20%</span>
+              </div>
+              <div class="signal-track"><div class="signal-fill" style="width: 20%;"></div></div>
+            </div>
+
+            <div class="signal-row">
+              <div class="signal-head">
+                <span>Campus Building &amp; Zone Proximity</span>
+                <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">20%</span>
+              </div>
+              <div class="signal-track"><div class="signal-fill" style="width: 20%;"></div></div>
+            </div>
+
+            <div class="signal-row">
+              <div class="signal-head">
+                <span>Date Window Correlation</span>
+                <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">15%</span>
+              </div>
+              <div class="signal-track"><div class="signal-fill" style="width: 15%;"></div></div>
+            </div>
+
+            <div class="signal-row">
+              <div class="signal-head">
+                <span>Visual Photo Evidence</span>
+                <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">15%</span>
+              </div>
+              <div class="signal-track"><div class="signal-fill" style="width: 15%;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Institutional Partnership -->
+    <section class="section reveal-on-scroll" id="security">
+      <div class="container">
+        <div class="trust-split">
+          <article class="glass-card">
+            <div>
+              <p class="section-kicker">Security &amp; Student Privacy</p>
+              <h3 style="font-size: 21px; margin-bottom: 10px;">Zero public exposure of personal student records</h3>
+              <p style="font-size: 14px; color: var(--ink-secondary);">
+                Designed around strict session isolation so students collaborate safely across campus.
+              </p>
+              <ul class="check-list">
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Scrypt salted password hashing &amp; HMAC-SHA256 signed session tokens</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Roll No., PRN, phone numbers, and personal profiles remain strictly private</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Anonymous community sighting tips &amp; private ownership claim checks</span>
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="glass-card">
+            <div>
+              <p class="section-kicker">Institutional Campus Partnership</p>
+              <h3 style="font-size: 21px; margin-bottom: 10px;">Built for colleges, hostels, and campus security desks</h3>
+              <p style="font-size: 14px; color: var(--ink-secondary);">
+                Centralizes lost property intake across libraries, laboratories, canteens, and security counters.
+              </p>
+              <ul class="check-list">
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Supports Department, Academic Year, College Name, and regional location metadata</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Clear custody tracking: Security Office, Library Desk, or Department Office</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Ready for student onboarding without exposing campus data publicly</span>
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Help & Campus Support -->
+    <section class="section reveal-on-scroll" id="help" style="border-top: 1px solid var(--border-hairline);">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">Help &amp; Campus Support</p>
+            <h2 class="section-title">How to get started or ask for assistance</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="openHelpAiBtn">Ask AI Assistant</button>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card">
+            <div>
+              <div class="bento-index">Account Help</div>
+              <h3>Registration &amp; Password Rules</h3>
+              <p>
+                Fill in your Full Name, College Name, Location, Roll No., PRN No., Mobile No., Department, and Email. Your password can be any length of words or numbers with at least one special character (like @, #, $, !).
+              </p>
+            </div>
+            <a href="login.html" class="bento-action">Create Account &rarr;</a>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-index">Privacy Help</div>
+              <h3>Your Profile Stays Hidden</h3>
+              <p>
+                Only you hold your login session. When you post a message or Lost/Found query, your Roll No., PRN, mobile number, and personal profile are never shown to other students.
+              </p>
+            </div>
+            <a href="#how-it-works" class="bento-action">Review Workflow &rarr;</a>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-index">Campus Help Desk</div>
+              <h3>Security Office Pickup Hours</h3>
+              <p>
+                Lost items turned in on campus are held at the Library &amp; Student Commons Security Desk (Mon&ndash;Sat, 08:30&ndash;18:00). Carry your College ID card for ownership verification before pickup.
+              </p>
+            </div>
+            <a href="login.html" class="bento-action">Sign In to Submit Query &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#help">Help</a>
+        <a href="login.html">Student Login</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const heroAiBtn = document.getElementById("openHeroAiBtn");
+      if (heroAiBtn) {
+        heroAiBtn.addEventListener("click", function () {
+          window.CampusPortal.openAssistant();
+        });
+      }
+      const helpAiBtn = document.getElementById("openHelpAiBtn");
+      if (helpAiBtn) {
+        helpAiBtn.addEventListener("click", function () {
+          window.CampusPortal.openAssistant();
+        });
+      }
+    });
+  </script>
+</body>
+</html>

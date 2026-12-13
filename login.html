@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | CampusRecovery</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .auth-shell {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 1080px;
+      min-height: 600px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+    }
+
+    .auth-visual {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 44px 38px;
+      color: #FFFFFF;
+      background-color: #0F172A;
+      overflow: hidden;
+    }
+
+    .auth-visual-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+
+    .auth-visual-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        175deg,
+        rgba(15, 23, 42, 0.72) 0%,
+        rgba(30, 58, 138, 0.84) 55%,
+        rgba(15, 23, 42, 0.94) 100%
+      );
+    }
+
+    .auth-visual-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      gap: 32px;
+    }
+
+    .auth-visual h1 {
+      color: #FFFFFF;
+      font-size: 31px;
+      line-height: 1.18;
+      margin-bottom: 14px;
+    }
+
+    .auth-visual p {
+      color: #E2E8F0;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .auth-highlights {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      padding-top: 22px;
+    }
+
+    .auth-highlights li {
+      font-size: 13px;
+      color: #F8FAFC;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .auth-highlights span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #5EEAD4;
+      font-weight: 600;
+    }
+
+    .auth-main {
+      padding: 40px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .auth-section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 6px;
+      margin-top: 4px;
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .password-toggle:hover {
+      color: var(--ink-primary);
+    }
+
+    .auth-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .auth-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 880px) {
+      .auth-card {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .auth-visual,
+      .auth-main {
+        padding: 28px 22px;
+      }
+
+      .auth-grid-2,
+      .auth-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="index.html" class="brand-wordmark">
+        <span class="brand-mark-svg" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path>
+            <circle cx="12" cy="11" r="2.5"></circle>
+          </svg>
+        </span>
+        <span>CampusRecovery</span>
+      </a>
+      <nav class="site-nav" id="primaryNav" aria-label="Primary Navigation">
+        <a href="index.html">Home</a>
+        <a href="index.html#features">Features</a>
+        <a href="index.html#how-it-works">How It Works</a>
+        <a href="index.html#help">Help</a>
+      </nav>
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm">&larr; Back to Website</a>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-visual">
+        <img
+          src="/src/assets/images/hero_campus_commons_1796822194083.jpg"
+          alt="Campus commons help desk"
+          class="auth-visual-bg"
+          referrerPolicy="no-referrer"
+        >
+        <div class="auth-visual-scrim"></div>
+
+        <div class="auth-visual-content">
+          <div>
+            <p class="hero-kicker" style="color: #5EEAD4;">Student Commons Portal</p>
+            <h1>Recover campus belongings together.</h1>
+            <p>
+              Sign in or create a student account to enter the Dashboard, post Lost or Found queries separately, and broadcast alerts across campus.
+            </p>
+          </div>
+
+          <ul class="auth-highlights">
+            <li><span>01</span> Auto-linked PRN &amp; contact details on Lost &amp; Found reports</li>
+            <li><span>02</span> Real-time claim verification Q&amp;A &amp; automatic match alerts</li>
+            <li><span>03</span> Protected verification workflow — private profile stays hidden</li>
+          </ul>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <a href="index.html" style="font-size: 13px; color: #E2E8F0; text-decoration: none;">&larr; Back to Home</a>
+            <button type="button" class="auth-theme-btn" data-theme-toggle="true" aria-label="Switch to Dark Mode"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-main">
+        <h2 id="authHeading" style="font-size: 26px; margin-bottom: 6px;">Welcome back</h2>
+        <p id="authSubtitle" style="font-size: 14px; color: var(--ink-secondary); margin-bottom: 20px;">
+          Sign in with your College Email, PRN, or Roll No. to open your Dashboard.
+        </p>
+
+        <form id="loginForm" novalidate style="display: flex; flex-direction: column; gap: 14px;">
+          <div id="registerFields" style="display: none; flex-direction: column; gap: 12px;">
+            <div class="auth-section-label">Personal details</div>
+            <div class="auth-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="firstName">First Name</label>
+                <input type="text" id="firstName" class="form-input" placeholder="e.g. Rohan">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="middleName">Middle Name</label>
+                <input type="text" id="middleName" class="form-input" placeholder="Optional">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="lastName">Last Name</label>
+                <input type="text" id="lastName" class="form-input" placeholder="e.g. Patil">
+              </div>
+            </div>
+
+            <div class="auth-section-label">College &amp; location</div>
+            <div class="form-group">
+              <label class="form-label" for="collegeName">College Name</label>
+              <input type="text" id="collegeName" class="form-input" placeholder="e.g. Government College of Engineering">
+            </div>
+
+            <div class="auth-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="country">Country</label>
+                <input type="text" id="country" class="form-input" value="India" placeholder="e.g. India">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="state">State</label>
+                <input type="text" id="state" class="form-input" placeholder="e.g. Maharashtra">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="city">City</label>
+                <input type="text" id="city" class="form-input" placeholder="e.g. Pune">
+              </div>
+            </div>
+
+            <div class="auth-section-label">Academic IDs &amp; security</div>
+
+            <div class="auth-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="rollNo">Roll No. in College</label>
+                <input type="text" id="rollNo" class="form-input" placeholder="e.g. CS-42">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="prnInput">PRN No.</label>
+                <input type="text" id="prnInput" class="form-input" placeholder="e.g. PRN-2026-104">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="mobileNo">Mobile No.</label>
+                <input type="tel" id="mobileNo" class="form-input" placeholder="e.g. 9876543210">
+              </div>
+            </div>
+
+            <div class="auth-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="department">Department</label>
+                <input type="text" id="department" class="form-input" placeholder="e.g. Computer Science">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="academicYear">Academic Year (Optional)</label>
+                <select id="academicYear" class="form-select">
+                  <option value="">Select Year</option>
+                  <option value="First Year">First Year</option>
+                  <option value="Second Year">Second Year</option>
+                  <option value="Third Year">Third Year</option>
+                  <option value="Final Year">Final Year</option>
+                  <option value="Postgraduate">Postgraduate</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email" id="emailLabel">College Email, PRN, or Roll No.</label>
+            <input type="text" id="email" class="form-input" placeholder="student@college.edu, PRN-2026-104, or CS-42" required>
+          </div>
+
+          <div id="defaultPwWrap" style="display: none; flex-direction: column; gap: 10px;">
+            <label class="declaration-check" style="font-size: 13px;">
+              <input type="checkbox" id="useDefaultPwCheck">
+              <span>Start with quick default password <strong>1234</strong> (you can change it anytime from Dashboard)</span>
+            </label>
+            <div id="defaultPwBanner" class="notice-banner notice-info" style="display: none; font-size: 13px;">
+              <span>Default Password: <strong>1234</strong> &mdash; Your student account will start with password <strong>1234</strong>. Change it anytime via Change Password on your Dashboard.</span>
+            </div>
+          </div>
+
+          <div class="form-group" id="passwordGroup">
+            <label class="form-label" for="password">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="password" class="form-input" style="padding-right: 42px;" placeholder="Enter password (any words or numbers)" required>
+              <button type="button" class="password-toggle" id="eye" aria-label="Show password">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <p id="passwordHint" style="display: none; font-size: 12px; color: var(--ink-muted); margin-top: 2px;">
+              Any number of words or numbers allowed, with at least 1 special character (e.g. @, #, $, !).
+            </p>
+          </div>
+
+          <div class="form-group" id="confirmPasswordWrap" style="display: none;">
+            <label class="form-label" for="confirmPassword">Confirm Password</label>
+            <input type="password" id="confirmPassword" class="form-input" placeholder="Re-enter your password">
+          </div>
+
+          <div id="message" class="notice-banner" role="status" aria-live="polite"></div>
+
+          <button type="submit" class="btn btn-primary" id="submitBtn" style="width: 100%; margin-top: 4px;">
+            Sign In &amp; Open Dashboard &rarr;
+          </button>
+        </form>
+
+        <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-hairline); display: flex; justify-content: center;">
+          <div class="segmented-tabs" role="tablist" aria-label="Authentication Mode">
+            <button type="button" class="segmented-tab active" id="tabLogin" role="tab" aria-selected="true">Sign In</button>
+            <button type="button" class="segmented-tab" id="tabRegister" role="tab" aria-selected="false">Create Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
+      <div class="footer-links">
+        <a href="index.html">Website Home</a>
+        <a href="index.html#help">Help</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async function () {
+      if (window.CampusPortal.getToken()) {
+        try {
+          await window.CampusPortal.apiFetch("/api/auth/session", { skipAuthRedirect: true });
+          window.location.href = "dashboard.html";
+          return;
+        } catch {
+          window.CampusPortal.clearToken();
+        }
+      }
+
+      let mode = "login";
+      const tabLogin = document.getElementById("tabLogin");
+      const tabRegister = document.getElementById("tabRegister");
+      const registerFields = document.getElementById("registerFields");
+      const confirmPasswordWrap = document.getElementById("confirmPasswordWrap");
+      const emailLabel = document.getElementById("emailLabel");
+      const emailInput = document.getElementById("email");
+      const authHeading = document.getElementById("authHeading");
+      const authSubtitle = document.getElementById("authSubtitle");
+      const submitBtn = document.getElementById("submitBtn");
+      const message = document.getElementById("message");
+      const passwordInput = document.getElementById("password");
+      const passwordHint = document.getElementById("passwordHint");
+      const confirmPasswordInput = document.getElementById("confirmPassword");
+      const eyeBtn = document.getElementById("eye");
+
+      const passwordGroup = document.getElementById("passwordGroup");
+      const defaultPwWrap = document.getElementById("defaultPwWrap");
+      const useDefaultPwCheck = document.getElementById("useDefaultPwCheck");
+      const defaultPwBanner = document.getElementById("defaultPwBanner");
+
+      function syncDefaultPwUi() {
+        const useDefault = mode === "register" && useDefaultPwCheck.checked;
+        defaultPwBanner.style.display = useDefault ? "flex" : "none";
+        passwordGroup.style.display = useDefault ? "none" : "flex";
+        confirmPasswordWrap.style.display = mode === "register" && !useDefault ? "flex" : "none";
+      }
+
+      useDefaultPwCheck.addEventListener("change", syncDefaultPwUi);
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        window.CampusPortal.clearNotice(message);
+        if (mode === "register") {
+          tabRegister.classList.add("active");
+          tabRegister.setAttribute("aria-selected", "true");
+          tabLogin.classList.remove("active");
+          tabLogin.setAttribute("aria-selected", "false");
+          registerFields.style.display = "flex";
+          defaultPwWrap.style.display = "flex";
+          passwordHint.style.display = "block";
+          passwordInput.placeholder = "Any words/numbers + 1 special character (e.g. @, #, !)";
+          emailLabel.textContent = "College Email";
+          emailInput.placeholder = "student@college.edu";
+          authHeading.textContent = "Create Student Account";
+          authSubtitle.textContent = "Register once so your Lost & Found queries stay saved. Your personal profile stays hidden.";
+          submitBtn.textContent = "Create Account & Open Dashboard →";
+        } else {
+          tabLogin.classList.add("active");
+          tabLogin.setAttribute("aria-selected", "true");
+          tabRegister.classList.remove("active");
+          tabRegister.setAttribute("aria-selected", "false");
+          registerFields.style.display = "none";
+          defaultPwWrap.style.display = "none";
+          passwordHint.style.display = "none";
+          passwordInput.placeholder = "Enter your password";
+          emailLabel.textContent = "College Email, PRN, or Roll No.";
+          emailInput.placeholder = "student@college.edu, PRN-2026-104, or CS-42";
+          authHeading.textContent = "Welcome back";
+          authSubtitle.textContent = "Sign in with your College Email, PRN, or Roll No. to open your Dashboard.";
+          submitBtn.textContent = "Sign In & Open Dashboard →";
+        }
+        syncDefaultPwUi();
+      }
+
+      tabLogin.addEventListener("click", function () { setMode("login"); });
+      tabRegister.addEventListener("click", function () { setMode("register"); });
+
+      eyeBtn.addEventListener("click", function () {
+        const isPassword = passwordInput.type === "password";
+        passwordInput.type = isPassword ? "text" : "password";
+        eyeBtn.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
+      });
+
+      document.getElementById("loginForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        window.CampusPortal.clearNotice(message);
+
+        const identifier = emailInput.value.trim();
+        const usingDefaultPw = mode === "register" && useDefaultPwCheck.checked;
+        const password = usingDefaultPw ? "1234" : passwordInput.value;
+
+        if (!identifier || !password) {
+          window.CampusPortal.renderNotice(message, "error", "Please enter your College Email/PRN/Roll No. and password.");
+          return;
+        }
+
+        if (mode === "register") {
+          const firstName = document.getElementById("firstName").value.trim();
+          const middleName = document.getElementById("middleName").value.trim();
+          const lastName = document.getElementById("lastName").value.trim();
+          const collegeName = document.getElementById("collegeName").value.trim();
+          const country = document.getElementById("country").value.trim();
+          const state = document.getElementById("state").value.trim();
+          const city = document.getElementById("city").value.trim();
+          const rollNo = document.getElementById("rollNo").value.trim();
+          const prn = document.getElementById("prnInput").value.trim();
+          const mobileNo = document.getElementById("mobileNo").value.trim();
+          const department = document.getElementById("department").value.trim();
+          const year = document.getElementById("academicYear").value;
+          const confirmPassword = confirmPasswordInput.value;
+
+          if (!firstName || !lastName || !collegeName || !country || !state || !city || !rollNo || !prn || !mobileNo || !department) {
+            window.CampusPortal.renderNotice(
+              message,
+              "error",
+              "Please fill in First Name, Last Name, College Name, Country, State, City, Roll No., PRN No., Mobile No., and Department."
+            );
+            return;
+          }
+
+          if (!usingDefaultPw && !/[^A-Za-z0-9\s]/.test(password)) {
+            window.CampusPortal.renderNotice(
+              message,
+              "error",
+              "Password must include at least one special character (e.g. @, #, $, !, %, &)."
+            );
+            return;
+          }
+
+          if (!usingDefaultPw && password !== confirmPassword) {
+            window.CampusPortal.renderNotice(message, "error", "Password and Confirm Password do not match.");
+            return;
+          }
+
+          submitBtn.disabled = true;
+          try {
+            const data = await window.CampusPortal.apiFetch("/api/auth/register", {
+              method: "POST",
+              skipAuthRedirect: true,
+              body: JSON.stringify({
+                firstName,
+                middleName,
+                lastName,
+                collegeName,
+                country,
+                state,
+                city,
+                rollNo,
+                prn,
+                mobileNo,
+                department,
+                year,
+                email: identifier,
+                password,
+                useDefaultPassword: usingDefaultPw,
+              }),
+            });
+
+            window.CampusPortal.setToken(data.token);
+            window.CampusPortal.renderNotice(message, "success", "Account created! Opening Dashboard...");
+            setTimeout(function () { window.location.href = "dashboard.html"; }, 350);
+          } catch (err) {
+            window.CampusPortal.renderNotice(message, "error", err.message || "Registration failed.");
+            submitBtn.disabled = false;
+          }
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/login", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({
+              identifier,
+              password,
+            }),
+          });
+
+          window.CampusPortal.setToken(data.token);
+          window.CampusPortal.renderNotice(message, "success", "Signed in! Opening Dashboard...");
+          setTimeout(function () { window.location.href = "dashboard.html"; }, 350);
+        } catch (err) {
+          window.CampusPortal.renderNotice(message, "error", err.message || "Authentication failed.");
+          submitBtn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

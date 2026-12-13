@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Dashboard | CampusRecovery</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dash-shell {
+      display: grid;
+      grid-template-columns: 264px 1fr;
+      min-height: 100vh;
+      transition: grid-template-columns 180ms var(--ease-settle);
+    }
+
+    .dash-shell.menu-collapsed {
+      grid-template-columns: 0px 1fr;
+    }
+
+    .dash-shell.menu-collapsed .dash-sidebar {
+      overflow: hidden;
+      padding: 0;
+      border-right: none;
+    }
+
+    .dash-sidebar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-right: 1px solid var(--border-hairline);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      min-width: 0;
+      color: var(--ink-secondary);
+    }
+
+    .dash-sidebar-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 16px;
+    }
+
+    .dash-sidebar-signout {
+      width: 100%;
+    }
+
+    .menu-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 150ms var(--ease-settle), background-color 150ms var(--ease-settle);
+    }
+
+    .menu-toggle-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .topbar-menu-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .topbar-menu-links a {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      padding: 4px 0;
+      border-bottom: 2px solid transparent;
+      transition: color 150ms var(--ease-settle), border-color 150ms var(--ease-settle);
+    }
+
+    .topbar-menu-links a:hover,
+    .topbar-menu-links a.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Topbar Dropdown Controls (Notifications & Profile) */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .icon-action-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-settle), color 150ms var(--ease-settle), background-color 150ms var(--ease-settle);
+    }
+
+    .icon-action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .notif-count-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #1E40AF, #0D9488);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #FFFFFF;
+    }
+
+    .notif-count-badge.visible {
+      display: inline-flex;
+    }
+
+    .dropdown-anchor {
+      position: relative;
+    }
+
+    .glass-dropdown {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 310px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+      padding: 14px;
+      z-index: 55;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glass-dropdown.open {
+      display: flex;
+    }
+
+    .glass-dropdown-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .dropdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .dropdown-row {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .profile-menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 10px 0 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .profile-menu-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .profile-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #1E40AF, #0D9488);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+    }
+
+    .dropdown-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .dropdown-link:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Animated KPI Grid */
+    .dash-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .dash-kpi {
+      position: relative;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 255, 0.84) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-glass);
+      transition: border-color 180ms var(--ease-settle), transform 180ms var(--ease-settle), box-shadow 180ms var(--ease-settle);
+    }
+
+    .dash-kpi:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-glass-hover);
+    }
+
+    .dash-kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .dash-kpi-label {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .dash-kpi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dash-kpi-num {
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.1;
+    }
+
+    #kpiLost { color: var(--status-lost); }
+    #kpiFound { color: var(--status-found); }
+    #kpiReturned { color: var(--accent); }
+    #kpiMessages { color: var(--status-pending); }
+
+    /* Interactive Real-Data Analytics Charts */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .chart-panel {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 255, 0.84) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-glass);
+    }
+
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .donut-svg-box {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      flex-shrink: 0;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-center-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.1;
+    }
+
+    .donut-center-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .donut-legend {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .legend-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .legend-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .bar-chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bar-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .bar-track {
+      height: 9px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1E40AF 0%, #2563EB 55%, #0D9488 100%);
+      transition: width 360ms var(--ease-settle);
+    }
+
+    /* Broadcast & Ledger */
+    .broadcast-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 20px;
+      margin-bottom: 32px;
+      align-items: start;
+    }
+
+    .broadcast-panel {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 255, 0.84) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-glass);
+    }
+
+    .message-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+
+    .message-item {
+      padding: 14px 16px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background-color: #F8FAFC;
+      transition: border-color 150ms var(--ease-settle);
+    }
+
+    .message-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .message-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .message-item-text {
+      font-size: 14px;
+      color: var(--ink-primary);
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .message-item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .ack-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background-color: #FFFFFF;
+      color: var(--ink-secondary);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-settle), color 140ms var(--ease-settle), background-color 140ms var(--ease-settle);
+    }
+
+    .ack-btn:hover {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .match-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      border-radius: var(--radius-md);
+      background: rgba(29, 78, 216, 0.08);
+      border: 1px solid var(--accent-border);
+      font-size: 14px;
+      color: var(--ink-primary);
+    }
+
+    .match-banner.visible {
+      display: flex;
+    }
+
+    .dash-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--ink-secondary);
+    }
+
+    .empty-state h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+      color: var(--ink-primary);
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1020px) {
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .dash-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .dash-sidebar {
+        display: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+        padding: 16px 20px;
+      }
+
+      .dash-shell.mobile-menu-open .dash-sidebar {
+        display: flex;
+      }
+
+      .topbar-menu-links {
+        display: none;
+      }
+
+      .dash-kpis {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .broadcast-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .dash-kpis {
+        grid-template-columns: 1fr;
+      }
+
+      .glass-dropdown {
+        width: min(300px, calc(100vw - 24px));
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dash-shell" id="dashShell">
+    <!-- Collapsible Frosted Glass Sidebar -->
+    <aside class="dash-sidebar" id="dashMenuBar" aria-label="Dashboard Menu Bar">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+          <a href="index.html" class="brand-wordmark">
+            <span class="brand-mark-svg" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path>
+                <circle cx="12" cy="11" r="2.5"></circle>
+              </svg>
+            </span>
+            <span>CampusRecovery</span>
+          </a>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Dashboard Menu Links">
+          <a href="dashboard.html" class="sidebar-link active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span>Dashboard &amp; Messages</span>
+          </a>
+          <a href="lost.html" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span>Lost Item Query</span>
+          </a>
+          <a href="found.html" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <span>Found Item Report</span>
+          </a>
+          <a href="my-reports.html" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <span>My Reports &amp; Claims</span>
+          </a>
+          <a href="search.html" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"></path><path d="M3 12h18"></path><path d="M3 18h18"></path></svg>
+            <span>Lost &amp; Found Directory</span>
+          </a>
+          <a href="report.html" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            <span>Intake Options</span>
+          </a>
+          <a href="index.html" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            <span>Website Intro Page</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="dash-sidebar-footer">
+        <p style="font-size: 12px; color: var(--ink-muted); margin-bottom: 12px;">
+          Private student session active. Personal profile stays hidden.
+        </p>
+        <button type="button" class="btn btn-secondary btn-sm dash-sidebar-signout" id="logoutBtn">
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <!-- Sticky Frosted Topbar -->
+      <header class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <button type="button" class="menu-toggle-btn" id="menuToggleBtn" aria-expanded="true" aria-controls="dashMenuBar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <nav class="topbar-menu-links" aria-label="Quick Menu">
+            <a href="dashboard.html" class="active">Dashboard</a>
+            <a href="lost.html">Report Lost</a>
+            <a href="found.html">Report Found</a>
+            <a href="my-reports.html">My Reports</a>
+            <a href="search.html">Browse Items</a>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <a href="lost.html" class="btn btn-secondary btn-sm">Lost Query</a>
+          <a href="found.html" class="btn btn-primary btn-sm">Found Report</a>
+
+          <!-- Working Notification Bell Dropdown -->
+          <div class="dropdown-anchor">
+            <button type="button" class="icon-action-btn" id="notifBtn" aria-label="Notifications" aria-expanded="false">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span class="notif-count-badge" id="notifBadge">0</span>
+            </button>
+            <div class="glass-dropdown" id="notifDropdown" role="region" aria-label="Recent campus alerts">
+              <div class="glass-dropdown-head">
+                <span>Campus Alerts</span>
+                <span class="tabular-nums" style="font-size: 11px; color: var(--accent);" id="notifHeaderCount">0 notices</span>
+              </div>
+              <div class="dropdown-list" id="notifList"></div>
+            </div>
+          </div>
+
+          <!-- Persistent Dark / Light Mode Toggle -->
+          <button type="button" class="theme-toggle-btn" id="dashThemeBtn" data-theme-toggle="true" aria-label="Switch to Dark Mode"></button>
+
+          <!-- Working Session Profile Menu -->
+          <div class="dropdown-anchor">
+            <button type="button" class="profile-menu-btn" id="profileBtn" aria-expanded="false" aria-label="Session menu">
+              <span class="profile-avatar" id="profileInitial" aria-hidden="true">S</span>
+              <span id="profileBtnName">Student</span>
+              <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">STUDENT</span>
+            </button>
+            <div class="glass-dropdown" id="profileDropdown" style="width: 245px;" role="menu">
+              <div class="glass-dropdown-head">
+                <span id="profileDropdownName">Private Session</span>
+                <span style="font-size: 11px; color: var(--status-found);">Protected</span>
+              </div>
+              <a href="my-reports.html" class="dropdown-link">My Reports &amp; Claims &rarr;</a>
+              <a href="search.html" class="dropdown-link">Browse Directory &rarr;</a>
+              <button type="button" class="dropdown-link" id="openChangePwBtn">Change Password &rarr;</button>
+              <button type="button" class="dropdown-link" id="profileAiBtn">Ask AI Assistant &rarr;</button>
+              <a href="index.html#help" class="dropdown-link">Help &amp; Security Desk &rarr;</a>
+              <button type="button" class="dropdown-link" id="profileLogoutBtn" style="color: var(--status-lost);">Sign Out</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="topbarChangePwBtn">Change Password</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="topbarLogoutBtn">Sign Out</button>
+        </div>
+      </header>
+
+      <main class="workspace-content">
+        <!-- Student Welcome Banner -->
+        <section class="welcome-hero-card" aria-label="Student Welcome Summary">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
+              <h1 style="font-size: 26px;" id="welcomeHeading">Welcome back</h1>
+              <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);">STUDENT</span>
+            </div>
+            <p style="font-size: 14px; color: var(--ink-secondary);" id="welcomeSubtext">
+              Track your reports, matches, claims, and Good Samaritan rewards. Your personal profile stays hidden from other students.
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="lost.html" class="btn btn-primary btn-sm">Report Lost</a>
+            <a href="found.html" class="btn btn-secondary btn-sm">Report Found</a>
+            <a href="search.html" class="btn btn-secondary btn-sm">Browse All</a>
+          </div>
+        </section>
+
+        <!-- Personal KPI Cards -->
+        <div class="dash-kpis" style="margin-bottom: 16px;">
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">My Lost Reports</div>
+              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="myKpiLost">0</div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">My Found Reports</div>
+              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="myKpiFound">0</div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">My Claims</div>
+              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="myKpiClaims">0</div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">Reward Points</div>
+              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="myKpiPoints">0</div>
+          </div>
+        </div>
+
+        <!-- Quick Action Cards -->
+        <div class="quick-action-grid">
+          <a href="lost.html" class="quick-action-card">
+            <span class="quick-action-icon" style="background: var(--status-lost-bg); color: var(--status-lost);" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </span>
+            <div class="quick-action-title">Report Lost Item</div>
+            <div class="quick-action-sub">Log missing belongings</div>
+          </a>
+
+          <a href="found.html" class="quick-action-card">
+            <span class="quick-action-icon" style="background: var(--status-found-bg); color: var(--status-found);" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </span>
+            <div class="quick-action-title">Report Found Item</div>
+            <div class="quick-action-sub">Earn +10 pts on return</div>
+          </a>
+
+          <a href="search.html" class="quick-action-card">
+            <span class="quick-action-icon" style="background: var(--accent-soft); color: var(--accent);" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35"></path><circle cx="10.5" cy="10.5" r="7"></circle></svg>
+            </span>
+            <div class="quick-action-title">Browse &amp; Claim</div>
+            <div class="quick-action-sub">Search found inventory</div>
+          </a>
+
+          <a href="my-reports.html" class="quick-action-card">
+            <span class="quick-action-icon" style="background: var(--status-pending-bg); color: var(--status-pending);" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            </span>
+            <div class="quick-action-title">My Reports</div>
+            <div class="quick-action-sub">Tokens, resolve &amp; manage</div>
+          </a>
+        </div>
+
+        <!-- Personal Claim Tracker, Rewards Leaderboard, Possible Matches & Recent Activity -->
+        <section class="personal-split-grid" aria-label="Personal Claims, Rewards, and Activity">
+          <div class="personal-panel">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+              <h2 style="font-size: 17px;">My Claim Tracker &amp; Admin Q&amp;A</h2>
+              <a href="my-reports.html?tab=CLAIMS" class="section-link" style="font-size: 12px;">View All &rarr;</a>
+            </div>
+            <div id="claimTrackerBox" style="display: flex; flex-direction: column; gap: 10px; flex: 1;"></div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="personal-panel">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <h2 style="font-size: 17px;">Good Samaritan Rewards</h2>
+                <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="rewardCertProgress">0/5 returns for certificate</span>
+              </div>
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="rewardProgressBar" style="width: 0%;"></div>
+              </div>
+              <p style="font-size: 12.5px; color: var(--ink-secondary);">Return an item to earn your Good Samaritan badge (+10 pts per verified return).</p>
+              <div>
+                <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px;">Top Campus Finders</div>
+                <div id="topFindersBox" style="display: flex; flex-direction: column; gap: 6px;"></div>
+              </div>
+            </div>
+
+            <div class="personal-panel">
+              <h2 style="font-size: 17px;">Possible Matches For You</h2>
+              <div id="personalMatchesBox" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+
+            <div class="personal-panel">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <h2 style="font-size: 17px;">Recent Activity</h2>
+                <a href="my-reports.html" class="section-link" style="font-size: 12px;">Manage &rarr;</a>
+              </div>
+              <div id="recentActivityBox" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <div style="margin-bottom: 16px;">
+          <h2 style="font-size: 20px; margin-bottom: 4px;">Campus Overview &amp; Broadcast Board</h2>
+          <p style="font-size: 13.5px; color: var(--ink-secondary);">
+            Live campus-wide metrics, category distribution, and anonymous campus messages.
+          </p>
+        </div>
+
+        <!-- Animated KPI Cards -->
+        <div class="dash-kpis">
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">Active Lost Queries</div>
+              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="kpiLost">0</div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">Found Items</div>
+              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="kpiFound">0</div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">Returned Items</div>
+              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="kpiReturned">0</div>
+          </div>
+
+          <div class="dash-kpi">
+            <div class="dash-kpi-head">
+              <div class="dash-kpi-label">Campus Messages</div>
+              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              </span>
+            </div>
+            <div class="dash-kpi-num tabular-nums" id="kpiMessages">0</div>
+          </div>
+        </div>
+
+        <div id="matchBanner" class="match-banner" role="status" aria-live="polite">
+          <div>
+            <strong style="color: var(--accent);">Potential Category Match:</strong>
+            <span id="matchBannerText"></span>
+          </div>
+          <a href="search.html?view=FOUND" class="btn btn-primary btn-sm">Check Found Reports &rarr;</a>
+        </div>
+
+        <!-- Interactive Real-Data Analytics Charts -->
+        <section class="analytics-grid" aria-label="Live Campus Recovery Analytics">
+          <div class="chart-panel">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+              <div>
+                <h2 style="font-size: 17px;">Recovery Status Split</h2>
+                <p style="font-size: 12px; color: var(--ink-muted);">Calculated live from campus records</p>
+              </div>
+              <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="chartTotalLabel">0 total</span>
+            </div>
+            <div id="statusDonutContainer"></div>
+          </div>
+
+          <div class="chart-panel">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+              <div>
+                <h2 style="font-size: 17px;">Top Reported Categories</h2>
+                <p style="font-size: 12px; color: var(--ink-muted);">Distribution across active and closed records</p>
+              </div>
+              <a href="search.html" class="section-link" style="font-size: 12px;">Full Directory &rarr;</a>
+            </div>
+            <div id="categoryBarsContainer"></div>
+          </div>
+        </section>
+
+        <!-- Shared Campus Broadcast Board -->
+        <section class="broadcast-grid" aria-label="Campus Broadcast Board">
+          <div class="broadcast-panel">
+            <h2 style="font-size: 18px; margin-bottom: 6px;">Send Message to Everyone</h2>
+            <p style="font-size: 13px; color: var(--ink-secondary); margin-bottom: 16px;">
+              Your message is shared anonymously on every student's dashboard.
+            </p>
+
+            <form id="broadcastForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="msgTag">Message Type</label>
+                <select id="msgTag" class="form-select">
+                  <option value="Lost Query">Lost Query</option>
+                  <option value="Found Alert">Found Alert</option>
+                  <option value="Campus Notice">Campus Notice</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="msgLocation">Campus Area</label>
+                <select id="msgLocation" class="form-select">
+                  <option value="Campus">General Campus</option>
+                  <option value="Library">Library</option>
+                  <option value="Canteen">Canteen</option>
+                  <option value="Classroom">Classroom</option>
+                  <option value="Laboratory">Laboratory</option>
+                  <option value="Hostel">Hostel</option>
+                  <option value="Parking">Parking</option>
+                  <option value="Sports Ground">Sports Ground</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="msgText">Message</label>
+                <textarea id="msgText" class="form-textarea" maxlength="400" placeholder="Example: Anyone found a silver Casio calculator in Room 204?"></textarea>
+              </div>
+
+              <div id="msgNotice" class="notice-banner" role="status" aria-live="polite"></div>
+
+              <button type="submit" class="btn btn-primary" id="postMsgBtn">Post to All Dashboards</button>
+            </form>
+          </div>
+
+          <div class="broadcast-panel">
+            <div class="dash-section-head">
+              <div>
+                <h2 style="font-size: 18px;">Live Campus Messages</h2>
+                <p style="font-size: 12px; color: var(--ink-muted);">Broadcasted to all signed-in students</p>
+              </div>
+
+              <div class="segmented-tabs" role="tablist" aria-label="Filter messages">
+                <button type="button" class="segmented-tab active" data-msg-filter="ALL">All</button>
+                <button type="button" class="segmented-tab" data-msg-filter="Lost Query">Lost</button>
+                <button type="button" class="segmented-tab" data-msg-filter="Found Alert">Found</button>
+                <button type="button" class="segmented-tab" data-msg-filter="Campus Notice">Notice</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <input type="text" id="msgSearchInput" class="form-input" placeholder="Search campus messages..." aria-label="Search broadcast messages">
+            </div>
+
+            <div class="message-list" id="messageFeed"></div>
+          </div>
+        </section>
+
+        <!-- Separate Lost & Found Ledger -->
+        <section aria-label="Lost and Found Records">
+          <div class="dash-section-head">
+            <h2 style="font-size: 18px;">Lost &amp; Found Records</h2>
+            <div class="segmented-tabs" role="tablist" aria-label="Filter ledger">
+              <button type="button" class="segmented-tab active" data-tab="LOST">Lost Queries</button>
+              <button type="button" class="segmented-tab" data-tab="FOUND">Found Items</button>
+              <button type="button" class="segmented-tab" data-tab="RETURNED">Returned</button>
+              <button type="button" class="segmented-tab" data-tab="CLAIMS">Claims</button>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <div id="ledgerContainer">
+              <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+                <div class="skeleton-line" style="width: 100%; height: 18px;"></div>
+                <div class="skeleton-line" style="width: 92%; height: 18px;"></div>
+                <div class="skeleton-line" style="width: 85%; height: 18px;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer" style="margin-top: auto;">
+        <div class="site-footer-inner">
+          <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
+          <div class="footer-links">
+            <a href="lost.html">Lost Query</a>
+            <a href="found.html">Found Report</a>
+            <a href="my-reports.html">My Reports</a>
+            <a href="search.html">Directory</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-backdrop" id="changePwModal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle">
+    <div class="modal-panel" style="max-width: 440px;">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Account Security</p>
+          <h2 id="changePwTitle" style="font-size: 20px;">Change Password</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeChangePwBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="changePwForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="curPwInput">Current Password</label>
+          <input type="password" id="curPwInput" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newPwInput">New Password</label>
+          <input type="password" id="newPwInput" class="form-input" placeholder="Include at least 1 special character (@, #, $, !)" required>
+        </div>
+        <div id="changePwNotice" class="notice-banner" role="status"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary" id="cancelChangePwBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="savePwBtn">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async function () {
+      const ok = await window.CampusPortal.requireSession();
+      if (!ok) return;
+
+      const dashShell = document.getElementById("dashShell");
+      const menuToggleBtn = document.getElementById("menuToggleBtn");
+
+      menuToggleBtn.addEventListener("click", function () {
+        const isMobile = window.innerWidth <= 960;
+        if (isMobile) {
+          const opened = dashShell.classList.toggle("mobile-menu-open");
+          menuToggleBtn.setAttribute("aria-expanded", opened ? "true" : "false");
+        } else {
+          const collapsed = dashShell.classList.toggle("menu-collapsed");
+          menuToggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      });
+
+      const notifBtn = document.getElementById("notifBtn");
+      const notifDropdown = document.getElementById("notifDropdown");
+      const profileBtn = document.getElementById("profileBtn");
+      const profileDropdown = document.getElementById("profileDropdown");
+
+      function closeDropdowns() {
+        notifDropdown.classList.remove("open");
+        profileDropdown.classList.remove("open");
+        notifBtn.setAttribute("aria-expanded", "false");
+        profileBtn.setAttribute("aria-expanded", "false");
+      }
+
+      notifBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const willOpen = !notifDropdown.classList.contains("open");
+        closeDropdowns();
+        if (willOpen) {
+          notifDropdown.classList.add("open");
+          notifBtn.setAttribute("aria-expanded", "true");
+        }
+      });
+
+      profileBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const willOpen = !profileDropdown.classList.contains("open");
+        closeDropdowns();
+        if (willOpen) {
+          profileDropdown.classList.add("open");
+          profileBtn.setAttribute("aria-expanded", "true");
+        }
+      });
+
+      document.addEventListener("click", function (e) {
+        if (!notifDropdown.contains(e.target) && !profileDropdown.contains(e.target)) {
+          closeDropdowns();
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDropdowns();
+      });
+
+      document.getElementById("profileAiBtn").addEventListener("click", function () {
+        closeDropdowns();
+        window.CampusPortal.openAssistant();
+      });
+
+      function signOutNow() {
+        window.CampusPortal.clearToken();
+        window.location.href = "login.html";
+      }
+
+      document.getElementById("logoutBtn").addEventListener("click", signOutNow);
+      document.getElementById("profileLogoutBtn").addEventListener("click", signOutNow);
+      document.getElementById("topbarLogoutBtn").addEventListener("click", signOutNow);
+
+      const esc = window.CampusPortal.escapeHtml;
+      const fmt = window.CampusPortal.formatTimeAgo;
+
+      let activeMsgFilter = "ALL";
+      let activeTab = "LOST";
+      let cachedMessages = [];
+      let cachedItems = [];
+      let cachedClaims = [];
+
+      const messageFeed = document.getElementById("messageFeed");
+      const ledgerContainer = document.getElementById("ledgerContainer");
+      const msgNotice = document.getElementById("msgNotice");
+      const msgSearchInput = document.getElementById("msgSearchInput");
+
+      function animateCounter(el, targetValue) {
+        const target = Math.max(0, Number(targetValue) || 0);
+        const start = Number(el.textContent) || 0;
+        if (start === target) {
+          el.textContent = String(target);
+          return;
+        }
+        const duration = 380;
+        const startTime = performance.now();
+        function step(now) {
+          const progress = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = String(Math.round(start + (target - start) * eased));
+          if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function renderNotifications() {
+        const badge = document.getElementById("notifBadge");
+        const headerCount = document.getElementById("notifHeaderCount");
+        const listEl = document.getElementById("notifList");
+        const recent = cachedMessages.slice(0, 5);
+
+        if (recent.length > 0) {
+          badge.textContent = String(Math.min(99, cachedMessages.length));
+          badge.classList.add("visible");
+        } else {
+          badge.textContent = "0";
+          badge.classList.remove("visible");
+        }
+
+        headerCount.textContent = `${cachedMessages.length} notice${cachedMessages.length === 1 ? "" : "s"}`;
+
+        if (recent.length === 0) {
+          listEl.innerHTML = `<div class="dropdown-row" style="text-align: center; color: var(--ink-muted);">No campus notices posted yet.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = recent
+          .map(function (m) {
+            return `
+              <div class="dropdown-row">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--accent); margin-bottom: 3px;">
+                  <span>${esc(m.tag)} &middot; ${esc(m.location)}</span>
+                  <span class="tabular-nums" style="color: var(--ink-muted);">${esc(fmt(m.createdAt))}</span>
+                </div>
+                <div style="color: var(--ink-primary);">${esc(m.text)}</div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderCharts(stats) {
+        const lost = Number(stats.lostCount) || 0;
+        const found = Number(stats.foundCount) || 0;
+        const returned = Number(stats.returnedCount) || 0;
+        const total = lost + found + returned;
+
+        document.getElementById("chartTotalLabel").textContent = `${total} total item${total === 1 ? "" : "s"}`;
+        const donutBox = document.getElementById("statusDonutContainer");
+
+        const radius = 50;
+        const circ = 2 * Math.PI * radius;
+
+        if (total === 0) {
+          donutBox.innerHTML = `
+            <div class="donut-wrap">
+              <div class="donut-svg-box">
+                <svg width="136" height="136" viewBox="0 0 136 136" aria-hidden="true">
+                  <circle cx="68" cy="68" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="14"></circle>
+                </svg>
+                <div class="donut-center">
+                  <div class="donut-center-val">0</div>
+                  <div class="donut-center-sub">Records</div>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <p style="font-size: 13px; color: var(--ink-muted); line-height: 1.55;">
+                  No Lost or Found records yet. Submit your first report to populate live recovery analytics.
+                </p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <a href="lost.html" class="btn btn-secondary btn-sm">Log Lost</a>
+                  <a href="found.html" class="btn btn-primary btn-sm">Log Found</a>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const lostLen = (lost / total) * circ;
+          const foundLen = (found / total) * circ;
+          const retLen = (returned / total) * circ;
+
+          donutBox.innerHTML = `
+            <div class="donut-wrap">
+              <div class="donut-svg-box">
+                <svg width="136" height="136" viewBox="0 0 136 136" style="transform: rotate(-90deg);" aria-label="Status distribution donut chart">
+                  <circle cx="68" cy="68" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="14"></circle>
+                  <circle cx="68" cy="68" r="${radius}" fill="none" stroke="#E11D48" stroke-width="14" stroke-dasharray="${lostLen} ${circ}" stroke-dashoffset="0"></circle>
+                  <circle cx="68" cy="68" r="${radius}" fill="none" stroke="#059669" stroke-width="14" stroke-dasharray="${foundLen} ${circ}" stroke-dashoffset="${-lostLen}"></circle>
+                  <circle cx="68" cy="68" r="${radius}" fill="none" stroke="#2563EB" stroke-width="14" stroke-dasharray="${retLen} ${circ}" stroke-dashoffset="${-(lostLen + foundLen)}"></circle>
+                </svg>
+                <div class="donut-center">
+                  <div class="donut-center-val">${total}</div>
+                  <div class="donut-center-sub">Records</div>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div class="legend-item">
+                  <span class="legend-key"><span class="legend-swatch" style="background: #E11D48;"></span>Active Lost</span>
+                  <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">${lost} (${Math.round((lost / total) * 100)}%)</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-key"><span class="legend-swatch" style="background: #059669;"></span>Found Custody</span>
+                  <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">${found} (${Math.round((found / total) * 100)}%)</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-key"><span class="legend-swatch" style="background: #2563EB;"></span>Returned</span>
+                  <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">${returned} (${Math.round((returned / total) * 100)}%)</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const catContainer = document.getElementById("categoryBarsContainer");
+        if (cachedItems.length === 0) {
+          catContainer.innerHTML = `
+            <div style="padding: 26px 12px; text-align: center; color: var(--ink-muted); font-size: 13px;">
+              Category distribution bars will appear automatically once items are submitted.
+            </div>
+          `;
+          return;
+        }
+
+        const counts = {};
+        cachedItems.forEach(function (item) {
+          const cat = item.category || "Other";
+          counts[cat] = (counts[cat] || 0) + 1;
+        });
+
+        const sortedCats = Object.entries(counts)
+          .sort(function (a, b) { return b[1] - a[1]; })
+          .slice(0, 5);
+        const maxCount = Math.max(1, sortedCats[0][1]);
+
+        catContainer.innerHTML = `
+          <div class="bar-chart-list">
+            ${sortedCats
+              .map(function (entry) {
+                const catName = entry[0];
+                const count = entry[1];
+                const pct = Math.round((count / maxCount) * 100);
+                return `
+                  <div class="bar-row">
+                    <div class="bar-row-head">
+                      <span>${esc(catName)}</span>
+                      <span class="tabular-nums" style="color: var(--ink-primary); font-weight: 600;">${count}</span>
+                    </div>
+                    <div class="bar-track">
+                      <div class="bar-fill" style="width: ${pct}%;"></div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+
+      function getTagClass(tag) {
+        if (tag === "Found Alert") return "status-found";
+        if (tag === "Lost Query") return "status-lost";
+        return "status-pending";
+      }
+
+      function renderMessages() {
+        const q = msgSearchInput.value.trim().toLowerCase();
+        const list = cachedMessages.filter(function (m) {
+          if (activeMsgFilter === "Campus Notice") {
+            if (m.tag !== "Campus Notice" && !m.isItemNotice) return false;
+          } else if (activeMsgFilter !== "ALL" && m.tag !== activeMsgFilter) {
+            return false;
+          }
+          if (q && !`${m.text} ${m.location} ${m.tag}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (list.length === 0) {
+          messageFeed.innerHTML = `
+            <div class="empty-state" style="padding: 28px 16px;">
+              <h3>No matching messages</h3>
+              <p>Post a message on the left so everyone on campus can see it.</p>
+            </div>
+          `;
+          return;
+        }
+
+        messageFeed.innerHTML = list
+          .map(function (m) {
+            const ackCount = Number(m.acks) || 0;
+            return `
+              <article class="message-item">
+                <div class="message-item-meta">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="status-label ${getTagClass(m.tag)}">${esc(m.tag)}</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>${esc(m.location)}</span>
+                  </div>
+                  <span class="tabular-nums">${esc(fmt(m.createdAt))}</span>
+                </div>
+                <p class="message-item-text">${esc(m.text)}</p>
+                <div class="message-item-actions">
+                  <button type="button" class="ack-btn" data-ack-id="${esc(m.id)}">
+                    <span>Helpful / Seen</span>
+                    <span class="tabular-nums" data-ack-count="${esc(m.id)}">${ackCount}</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        messageFeed.querySelectorAll("[data-ack-id]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-ack-id");
+            btn.disabled = true;
+            try {
+              const res = await window.CampusPortal.apiFetch(`/api/messages/${encodeURIComponent(id)}/ack`, {
+                method: "POST",
+              });
+              const target = cachedMessages.find(function (msg) { return String(msg.id) === String(id); });
+              if (target) target.acks = res.acks;
+              const countEl = messageFeed.querySelector(`[data-ack-count="${CSS.escape(id)}"]`);
+              if (countEl) countEl.textContent = res.acks;
+            } catch {
+              // ignore transient error
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function renderLedger() {
+        if (activeTab === "CLAIMS") {
+          if (cachedClaims.length === 0) {
+            ledgerContainer.innerHTML = `
+              <div class="empty-state">
+                <h3>No verification claims yet</h3>
+                <p>Claims submitted from the Found directory will appear here.</p>
+                <a href="search.html?view=FOUND" class="btn btn-primary btn-sm">Browse Found Items</a>
+              </div>
+            `;
+            return;
+          }
+
+          ledgerContainer.innerHTML = `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Color &amp; Brand</th>
+                  <th>Unique Mark</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${cachedClaims
+                  .map(function (c) {
+                    return `
+                      <tr>
+                        <td style="font-weight: 600;">${esc(c.itemName)}</td>
+                        <td>${esc(c.color)}${c.brand ? " &middot; " + esc(c.brand) : ""}</td>
+                        <td>${esc(c.uniqueMark)}</td>
+                        <td class="tabular-nums">${esc(c.date)}</td>
+                        <td><span class="status-label status-pending">${esc(c.status)}</span></td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+          return;
+        }
+
+        const filtered = cachedItems.filter(function (i) {
+          if (activeTab === "RETURNED") return i.status === "RETURNED";
+          return i.type === activeTab && i.status !== "RETURNED";
+        });
+
+        if (filtered.length === 0) {
+          const emptyLink = activeTab === "LOST" ? "lost.html" : "found.html";
+          const emptyLabel = activeTab === "LOST" ? "Report My Lost Item" : "Submit Found Report";
+          ledgerContainer.innerHTML = `
+            <div class="empty-state">
+              <h3>No records in this section</h3>
+              <p>Use the separate Lost and Found options to log a new campus record.</p>
+              ${activeTab !== "RETURNED" ? `<a href="${emptyLink}" class="btn btn-primary btn-sm">${emptyLabel}</a>` : ""}
+            </div>
+          `;
+          return;
+        }
+
+        ledgerContainer.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered
+                .map(function (item) {
+                  const statusClass =
+                    item.status === "FOUND" || item.status === "RETURNED"
+                      ? "status-found"
+                      : "status-lost";
+                  return `
+                    <tr>
+                      <td style="font-weight: 600;">
+                        ${esc(item.itemName)}
+                        ${item.urgency === "Urgent" ? ` <span class="status-label status-pending" style="margin-left: 6px;">URGENT</span>` : ""}
+                      </td>
+                      <td>${esc(item.category)}</td>
+                      <td>${esc(item.location)}</td>
+                      <td class="tabular-nums">${esc(item.date)}</td>
+                      <td><span class="status-label ${statusClass}">${esc(item.status)}</span></td>
+                      <td style="text-align: right; white-space: nowrap;">
+                        ${
+                          item.status !== "RETURNED"
+                            ? `<button type="button" class="btn btn-secondary btn-sm" data-mark-returned="${esc(item.id)}">Mark Returned</button>`
+                            : `<span style="font-size: 12px; color: var(--ink-muted);">Closed</span>`
+                        }
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        `;
+
+        ledgerContainer.querySelectorAll("[data-mark-returned]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-mark-returned");
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(id)}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: "RETURNED" }),
+              });
+              await loadAllData();
+            } catch {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function renderPotentialMatches() {
+        const matchBanner = document.getElementById("matchBanner");
+        const matchBannerText = document.getElementById("matchBannerText");
+        const activeLostCats = new Set(
+          cachedItems
+            .filter(function (i) { return i.type === "LOST" && i.status !== "RETURNED"; })
+            .map(function (i) { return i.category; })
+        );
+        const matchingFound = cachedItems.filter(function (i) {
+          return i.type === "FOUND" && i.status !== "RETURNED" && activeLostCats.has(i.category);
+        });
+
+        if (matchingFound.length > 0) {
+          const cats = Array.from(new Set(matchingFound.map(function (i) { return i.category; }))).join(", ");
+          matchBannerText.textContent = `${matchingFound.length} found item(s) match active lost categories (${cats}).`;
+          matchBanner.classList.add("visible");
+        } else {
+          matchBanner.classList.remove("visible");
+        }
+      }
+
+      function renderPersonalOverview(myData, me) {
+        if (me) {
+          document.getElementById("welcomeHeading").textContent = `Welcome back, ${me.name}`;
+          const metaParts = [me.prn, me.department, "Track your reports, matches, claims, and Good Samaritan rewards"].filter(Boolean);
+          document.getElementById("welcomeSubtext").textContent = metaParts.join(" • ");
+          const displayShort = me.name || me.firstName || "Student";
+          document.getElementById("profileBtnName").textContent = displayShort;
+          document.getElementById("profileInitial").textContent = displayShort.charAt(0).toUpperCase();
+          document.getElementById("profileDropdownName").textContent = me.name || "Private Session";
+        }
+
+        const myLost = myData.myLost || [];
+        const myFound = myData.myFound || [];
+        const myClaims = myData.myClaims || [];
+        const rewards = myData.rewards || { points: 0, returnsCount: 0, certificateTarget: 5 };
+
+        animateCounter(document.getElementById("myKpiLost"), myLost.length);
+        animateCounter(document.getElementById("myKpiFound"), myFound.length);
+        animateCounter(document.getElementById("myKpiClaims"), myClaims.length);
+        animateCounter(document.getElementById("myKpiPoints"), rewards.points || 0);
+
+        const claimBox = document.getElementById("claimTrackerBox");
+        if (myClaims.length === 0) {
+          claimBox.innerHTML = `
+            <div class="empty-state" style="padding: 32px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);">
+              <h3>No Active Claims</h3>
+              <p>If you spot your item in Browse, click &ldquo;This is mine&rdquo; to verify ownership.</p>
+              <a href="search.html?view=FOUND" class="btn btn-primary btn-sm">Browse Found Items</a>
+            </div>
+          `;
+        } else {
+          claimBox.innerHTML = myClaims
+            .slice(0, 4)
+            .map(function (c) {
+              const qCount = Array.isArray(c.qaThread) ? c.qaThread.length : 0;
+              return `
+                <div class="activity-row">
+                  <div>
+                    <div style="font-weight: 600; font-size: 13.5px;">${esc(c.itemName)}</div>
+                    <div style="font-size: 12px; color: var(--ink-muted);">${esc(c.claimCode || "")} &middot; ${qCount} Q&amp;A message${qCount === 1 ? "" : "s"}</div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="status-label status-pending">${esc(String(c.status || "Pending").toUpperCase())}</span>
+                    <a href="my-reports.html?tab=CLAIMS&claim=${encodeURIComponent(c.id)}" class="btn btn-secondary btn-sm">Open Q&amp;A</a>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        const target = Math.max(1, Number(rewards.certificateTarget) || 5);
+        const returnsCount = Number(rewards.returnsCount) || 0;
+        document.getElementById("rewardCertProgress").textContent = `${returnsCount}/${target} returns for certificate`;
+        document.getElementById("rewardProgressBar").style.width = `${Math.min(100, Math.round((returnsCount / target) * 100))}%`;
+
+        const findersBox = document.getElementById("topFindersBox");
+        const finders = myData.topFinders || [];
+        if (finders.length === 0) {
+          findersBox.innerHTML = `<p style="font-size: 12.5px; color: var(--ink-muted);">No verified returns yet. Be the first Good Samaritan!</p>`;
+        } else {
+          findersBox.innerHTML = finders
+            .map(function (f, idx) {
+              return `
+                <div class="leaderboard-row">
+                  <span><strong>#${idx + 1} ${esc(f.label)}</strong> <span style="color: var(--ink-muted); font-size: 12px;">(${esc(f.department)})</span></span>
+                  <span class="tabular-nums" style="color: var(--accent); font-weight: 600;">${esc(f.rewardPoints)} pts &middot; ${esc(f.returnsCount)} return${f.returnsCount === 1 ? "" : "s"}</span>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        const matchesBox = document.getElementById("personalMatchesBox");
+        const matches = myData.matches || [];
+        if (matches.length === 0) {
+          matchesBox.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted);">No automatic matches detected for your open lost reports yet.</p>`;
+        } else {
+          matchesBox.innerHTML = matches
+            .slice(0, 3)
+            .map(function (m) {
+              return `
+                <div class="activity-row">
+                  <div>
+                    <div style="font-weight: 600; font-size: 13px;">${esc(m.foundName)} <span style="color: var(--ink-muted); font-weight: 400;">(${esc(m.category)})</span></div>
+                    <div style="font-size: 12px; color: var(--ink-muted);">Matches &ldquo;${esc(m.lostName)}&rdquo; &middot; ${esc(m.location)}</div>
+                  </div>
+                  <a href="search.html?view=FOUND" class="btn btn-secondary btn-sm">${esc(m.score)}% Match</a>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        const actBox = document.getElementById("recentActivityBox");
+        const acts = myData.recentActivity || [];
+        if (acts.length === 0) {
+          actBox.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted);">Your recent Lost, Found, and Claim actions will appear here.</p>`;
+        } else {
+          actBox.innerHTML = acts
+            .slice(0, 4)
+            .map(function (a) {
+              const st = String(a.status || "").toUpperCase();
+              const cls = st === "RETURNED" || st === "FOUND" || st === "VERIFIED" ? "status-found" : st === "OPEN" || st === "LOST" ? "status-lost" : "status-pending";
+              return `
+                <div class="activity-row">
+                  <div>
+                    <div style="font-weight: 600; font-size: 13.5px;">${esc(a.title)}</div>
+                    <div style="font-size: 12px; color: var(--ink-muted);">${esc(a.kind)} &middot; ${esc(fmt(a.createdAt))}</div>
+                  </div>
+                  <span class="status-label ${cls}">${esc(st)}</span>
+                </div>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      async function loadAllData() {
+        const [statsRes, msgRes, itemsRes, claimsRes, myReportsRes, meRes] = await Promise.all([
+          window.CampusPortal.apiFetch("/api/stats"),
+          window.CampusPortal.apiFetch("/api/messages"),
+          window.CampusPortal.apiFetch("/api/items"),
+          window.CampusPortal.apiFetch("/api/claims"),
+          window.CampusPortal.apiFetch("/api/my-reports"),
+          window.CampusPortal.fetchMyProfile(),
+        ]);
+
+        const s = statsRes.stats || {};
+        animateCounter(document.getElementById("kpiLost"), s.lostCount ?? 0);
+        animateCounter(document.getElementById("kpiFound"), s.foundCount ?? 0);
+        animateCounter(document.getElementById("kpiReturned"), s.returnedCount ?? 0);
+        animateCounter(document.getElementById("kpiMessages"), s.messagesCount ?? 0);
+
+        cachedMessages = msgRes.messages || [];
+        cachedItems = itemsRes.items || [];
+        cachedClaims = claimsRes.claims || [];
+
+        renderPersonalOverview(myReportsRes || {}, meRes);
+        renderNotifications();
+        renderCharts(s);
+        renderPotentialMatches();
+        renderMessages();
+        renderLedger();
+      }
+
+      const changePwModal = document.getElementById("changePwModal");
+      const changePwNotice = document.getElementById("changePwNotice");
+      function openChangePasswordModal() {
+        closeDropdowns();
+        window.CampusPortal.clearNotice(changePwNotice);
+        document.getElementById("changePwForm").reset();
+        changePwModal.classList.add("open");
+      }
+      document.getElementById("openChangePwBtn").addEventListener("click", openChangePasswordModal);
+      document.getElementById("topbarChangePwBtn").addEventListener("click", openChangePasswordModal);
+      function closeChangePw() {
+        changePwModal.classList.remove("open");
+      }
+      document.getElementById("closeChangePwBtn").addEventListener("click", closeChangePw);
+      document.getElementById("cancelChangePwBtn").addEventListener("click", closeChangePw);
+      document.getElementById("changePwForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        window.CampusPortal.clearNotice(changePwNotice);
+        const currentPassword = document.getElementById("curPwInput").value;
+        const newPassword = document.getElementById("newPwInput").value;
+        const saveBtn = document.getElementById("savePwBtn");
+        saveBtn.disabled = true;
+        try {
+          const res = await window.CampusPortal.apiFetch("/api/auth/change-password", {
+            method: "POST",
+            body: JSON.stringify({ currentPassword, newPassword }),
+          });
+          window.CampusPortal.renderNotice(changePwNotice, "success", res.message || "Password updated.");
+          setTimeout(closeChangePw, 900);
+        } catch (err) {
+          window.CampusPortal.renderNotice(changePwNotice, "error", err.message || "Could not change password.");
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("broadcastForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        window.CampusPortal.clearNotice(msgNotice);
+        const text = document.getElementById("msgText").value.trim();
+        const tag = document.getElementById("msgTag").value;
+        const location = document.getElementById("msgLocation").value;
+
+        if (!text) {
+          window.CampusPortal.renderNotice(msgNotice, "error", "Please write a message before posting.");
+          return;
+        }
+
+        const btn = document.getElementById("postMsgBtn");
+        btn.disabled = true;
+        try {
+          await window.CampusPortal.apiFetch("/api/messages", {
+            method: "POST",
+            body: JSON.stringify({ text, tag, location }),
+          });
+          document.getElementById("msgText").value = "";
+          window.CampusPortal.renderNotice(msgNotice, "success", "Broadcast sent to all students on the dashboard.");
+          await loadAllData();
+        } catch (err) {
+          window.CampusPortal.renderNotice(msgNotice, "error", err.message || "Could not post message.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      msgSearchInput.addEventListener("input", renderMessages);
+
+      document.querySelectorAll("[data-msg-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-msg-filter]").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeMsgFilter = btn.getAttribute("data-msg-filter");
+          renderMessages();
+        });
+      });
+
+      document.querySelectorAll("[data-tab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-tab]").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeTab = btn.getAttribute("data-tab");
+          renderLedger();
+        });
+      });
+
+      await loadAllData();
+    });
+  </script>
+</body>
+</html>
