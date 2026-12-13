@@ -300,6 +300,46 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .emoji-lg {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .forgot-link-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .forgot-link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .otp-preview-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px dashed var(--accent-border);
+      font-size: 13px;
+      color: var(--ink-primary);
+      display: none;
+    }
+
+    .otp-preview-code {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--accent);
     }
 
     .dash-kpi-num {
@@ -661,6 +701,10 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <span>Intake Options</span>
           </a>
+          <a href="#feedback-queries" class="sidebar-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>Feedback &amp; Queries</span>
+          </a>
           <a href="index.html" class="sidebar-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
             <span>Website Intro Page</span>
@@ -740,7 +784,6 @@
               <a href="my-reports.html" class="dropdown-link">My Reports &amp; Claims &rarr;</a>
               <a href="search.html" class="dropdown-link">Browse Directory &rarr;</a>
               <button type="button" class="dropdown-link" id="openChangePwBtn">Change Password &rarr;</button>
-              <button type="button" class="dropdown-link" id="profileAiBtn">Ask AI Assistant &rarr;</button>
               <a href="index.html#help" class="dropdown-link">Help &amp; Security Desk &rarr;</a>
               <button type="button" class="dropdown-link" id="profileLogoutBtn" style="color: var(--status-lost);">Sign Out</button>
             </div>
@@ -764,9 +807,9 @@
             </p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="lost.html" class="btn btn-primary btn-sm">Report Lost</a>
-            <a href="found.html" class="btn btn-secondary btn-sm">Report Found</a>
-            <a href="search.html" class="btn btn-secondary btn-sm">Browse All</a>
+            <a href="lost.html" class="btn btn-primary btn-sm">&#x1F4E6; Report Lost</a>
+            <a href="found.html" class="btn btn-secondary btn-sm">&#x1F381; Report Found</a>
+            <a href="search.html" class="btn btn-secondary btn-sm">&#x1F50D; Browse All</a>
           </div>
         </section>
 
@@ -775,9 +818,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">My Lost Reports</div>
-              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">&#x1F4E6;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiLost">0</div>
           </div>
@@ -785,9 +826,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">My Found Reports</div>
-              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">&#x1F381;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiFound">0</div>
           </div>
@@ -795,9 +834,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">My Claims</div>
-              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">&#x1F6E1;&#xFE0F;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiClaims">0</div>
           </div>
@@ -805,9 +842,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">Reward Points</div>
-              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">&#x1F3C6;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiPoints">0</div>
           </div>
@@ -816,33 +851,25 @@
         <!-- Quick Action Cards -->
         <div class="quick-action-grid">
           <a href="lost.html" class="quick-action-card">
-            <span class="quick-action-icon" style="background: var(--status-lost-bg); color: var(--status-lost);" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            </span>
+            <span class="quick-action-icon emoji-lg" style="background: var(--status-lost-bg); color: var(--status-lost);" aria-hidden="true">&#x1F4E6;</span>
             <div class="quick-action-title">Report Lost Item</div>
             <div class="quick-action-sub">Log missing belongings</div>
           </a>
 
           <a href="found.html" class="quick-action-card">
-            <span class="quick-action-icon" style="background: var(--status-found-bg); color: var(--status-found);" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-            </span>
+            <span class="quick-action-icon emoji-lg" style="background: var(--status-found-bg); color: var(--status-found);" aria-hidden="true">&#x1F381;</span>
             <div class="quick-action-title">Report Found Item</div>
-            <div class="quick-action-sub">Earn +10 pts on return</div>
+            <div class="quick-action-sub">Earn +5 pts on return</div>
           </a>
 
           <a href="search.html" class="quick-action-card">
-            <span class="quick-action-icon" style="background: var(--accent-soft); color: var(--accent);" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35"></path><circle cx="10.5" cy="10.5" r="7"></circle></svg>
-            </span>
+            <span class="quick-action-icon emoji-lg" style="background: var(--accent-soft); color: var(--accent);" aria-hidden="true">&#x1F50D;</span>
             <div class="quick-action-title">Browse &amp; Claim</div>
             <div class="quick-action-sub">Search found inventory</div>
           </a>
 
           <a href="my-reports.html" class="quick-action-card">
-            <span class="quick-action-icon" style="background: var(--status-pending-bg); color: var(--status-pending);" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-            </span>
+            <span class="quick-action-icon emoji-lg" style="background: var(--status-pending-bg); color: var(--status-pending);" aria-hidden="true">&#x1F6E1;&#xFE0F;</span>
             <div class="quick-action-title">My Reports</div>
             <div class="quick-action-sub">Tokens, resolve &amp; manage</div>
           </a>
@@ -852,7 +879,7 @@
         <section class="personal-split-grid" aria-label="Personal Claims, Rewards, and Activity">
           <div class="personal-panel">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-              <h2 style="font-size: 17px;">My Claim Tracker &amp; Admin Q&amp;A</h2>
+              <h2 style="font-size: 17px;">&#x1F6E1;&#xFE0F; My Claim Tracker &amp; Admin Q&amp;A</h2>
               <a href="my-reports.html?tab=CLAIMS" class="section-link" style="font-size: 12px;">View All &rarr;</a>
             </div>
             <div id="claimTrackerBox" style="display: flex; flex-direction: column; gap: 10px; flex: 1;"></div>
@@ -860,14 +887,18 @@
 
           <div style="display: flex; flex-direction: column; gap: 16px;">
             <div class="personal-panel">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                <h2 style="font-size: 17px;">Good Samaritan Rewards</h2>
-                <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="rewardCertProgress">0/5 returns for certificate</span>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <h2 style="font-size: 17px;">&#x1F3C6; Good Samaritan Rewards</h2>
+                <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="rewardCertProgress">0 / 200 pts for badge</span>
               </div>
               <div class="progress-bar-track">
                 <div class="progress-bar-fill" id="rewardProgressBar" style="width: 0%;"></div>
               </div>
-              <p style="font-size: 12.5px; color: var(--ink-secondary);">Return an item to earn your Good Samaritan badge (+10 pts per verified return).</p>
+              <div id="rewardBadgePill" style="display: none; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); font-size: 12.5px; font-weight: 700;">
+                &#x1F3C5; Good Samaritan Badge Earned! (200+ pts achieved)
+              </div>
+              <p style="font-size: 12.5px; color: var(--ink-secondary);">Log a <strong>Found Item</strong> and mark it Returned to earn <strong>+5 pts</strong> per verified return (0 pts for resolving your own Lost reports). Reach 200 pts to unlock your Good Samaritan badge.</p>
+              <div id="rewardExplainHint" style="display: none; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-subtle); border: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--ink-secondary); gap: 8px; flex-direction: column;"></div>
               <div>
                 <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px;">Top Campus Finders</div>
                 <div id="topFindersBox" style="display: flex; flex-direction: column; gap: 6px;"></div>
@@ -901,9 +932,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">Active Lost Queries</div>
-              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">&#x1F4E6;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="kpiLost">0</div>
           </div>
@@ -911,9 +940,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">Found Items</div>
-              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">&#x1F381;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="kpiFound">0</div>
           </div>
@@ -921,9 +948,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">Returned Items</div>
-              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">&#x2705;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="kpiReturned">0</div>
           </div>
@@ -931,9 +956,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">Campus Messages</div>
-              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              </span>
+              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">&#x1F4E2;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="kpiMessages">0</div>
           </div>
@@ -946,6 +969,18 @@
           </div>
           <a href="search.html?view=FOUND" class="btn btn-primary btn-sm">Check Found Reports &rarr;</a>
         </div>
+
+        <!-- Campus Zone Activity Radar -->
+        <section aria-label="Campus Zone Activity Radar" style="margin-bottom: 10px;">
+          <div class="dash-section-head" style="margin-bottom: 12px;">
+            <div>
+              <h2 style="font-size: 18px;">Campus Zone Activity Radar</h2>
+              <p style="font-size: 12.5px; color: var(--ink-muted);">Click any campus zone to inspect active Lost &amp; Found reports in that area</p>
+            </div>
+            <a href="search.html" class="section-link" style="font-size: 12px;">All Zones &rarr;</a>
+          </div>
+          <div class="zone-radar-grid" id="zoneRadarGrid"></div>
+        </section>
 
         <!-- Interactive Real-Data Analytics Charts -->
         <section class="analytics-grid" aria-label="Live Campus Recovery Analytics">
@@ -1043,10 +1078,10 @@
           <div class="dash-section-head">
             <h2 style="font-size: 18px;">Lost &amp; Found Records</h2>
             <div class="segmented-tabs" role="tablist" aria-label="Filter ledger">
-              <button type="button" class="segmented-tab active" data-tab="LOST">Lost Queries</button>
-              <button type="button" class="segmented-tab" data-tab="FOUND">Found Items</button>
-              <button type="button" class="segmented-tab" data-tab="RETURNED">Returned</button>
-              <button type="button" class="segmented-tab" data-tab="CLAIMS">Claims</button>
+              <button type="button" class="segmented-tab active" data-tab="LOST">&#x1F4E6; Lost Queries</button>
+              <button type="button" class="segmented-tab" data-tab="FOUND">&#x1F381; Found Items</button>
+              <button type="button" class="segmented-tab" data-tab="RETURNED">&#x2705; Returned</button>
+              <button type="button" class="segmented-tab" data-tab="CLAIMS">&#x1F6E1;&#xFE0F; Claims</button>
             </div>
           </div>
 
@@ -1060,11 +1095,116 @@
             </div>
           </div>
         </section>
+
+        <!-- Recovery Feedback & Campus Query Desk -->
+        <section id="feedback-queries" aria-label="Recovery Feedback and Campus Queries" style="margin-top: 28px;">
+          <div class="dash-section-head" style="margin-bottom: 14px;">
+            <div>
+              <h2 style="font-size: 20px;">&#x1F4AC; Recovery Feedback &amp; Campus Query Desk</h2>
+              <p style="font-size: 13px; color: var(--ink-muted);">Rate your item handover experience or post a campus help query for quick answers.</p>
+            </div>
+          </div>
+
+          <div class="community-split-grid">
+            <!-- Recovery Feedback Column -->
+            <div class="broadcast-panel" style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <h3 style="font-size: 17px; margin-bottom: 4px;">&#x2B50; Object Recovery Feedback</h3>
+                <p style="font-size: 12.5px; color: var(--ink-muted);">Received your lost item? Share a quick star rating and handover review.</p>
+              </div>
+
+              <form id="dashFeedbackForm" style="display: flex; flex-direction: column; gap: 12px;" novalidate>
+                <div class="form-group">
+                  <label class="form-label" for="dashFbItemSelect">Recovered Item (Optional)</label>
+                  <select id="dashFbItemSelect" class="form-select">
+                    <option value="">General Portal / Desk Experience</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Star Rating</label>
+                  <div class="star-rating-row" id="dashStarRow" role="radiogroup" aria-label="Rating out of 5">
+                    <button type="button" class="star-btn active" data-star="1" aria-label="1 star">&#9733;</button>
+                    <button type="button" class="star-btn active" data-star="2" aria-label="2 stars">&#9733;</button>
+                    <button type="button" class="star-btn active" data-star="3" aria-label="3 stars">&#9733;</button>
+                    <button type="button" class="star-btn active" data-star="4" aria-label="4 stars">&#9733;</button>
+                    <button type="button" class="star-btn active" data-star="5" aria-label="5 stars">&#9733;</button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="dashFbComment">Your Feedback</label>
+                  <textarea id="dashFbComment" class="form-textarea" maxlength="500" placeholder="Example: Got my Hostel Key back quickly from the Library desk using the QR pass!"></textarea>
+                </div>
+
+                <div id="dashFbNotice" class="notice-banner" role="status"></div>
+                <button type="submit" class="btn btn-primary btn-sm" id="dashFbSubmitBtn" style="align-self: flex-start;">Submit Feedback</button>
+              </form>
+
+              <div style="border-top: 1px solid var(--border-hairline); padding-top: 12px;">
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--ink-primary); margin-bottom: 10px;">Recent Student Feedback</div>
+                <div id="dashFeedbackList" style="display: flex; flex-direction: column; gap: 10px; max-height: 290px; overflow-y: auto;"></div>
+              </div>
+            </div>
+
+            <!-- Campus Query Desk Column -->
+            <div class="broadcast-panel" style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <h3 style="font-size: 17px; margin-bottom: 4px;">&#x2753; Ask a Campus Query</h3>
+                <p style="font-size: 12.5px; color: var(--ink-muted);">Ask about lost item pickup desks, verification steps, or specific campus buildings.</p>
+              </div>
+
+              <form id="dashQueryForm" style="display: flex; flex-direction: column; gap: 12px;" novalidate>
+                <div class="form-grid" style="gap: 10px;">
+                  <div class="form-group">
+                    <label class="form-label" for="dashQueryCategory">Query Topic</label>
+                    <select id="dashQueryCategory" class="form-select">
+                      <option>Item Pickup / Desk</option>
+                      <option>Lost Item Inquiry</option>
+                      <option>QR Pass &amp; Claim</option>
+                      <option>General Help</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="dashQueryLocation">Campus Area</label>
+                    <select id="dashQueryLocation" class="form-select">
+                      <option>Campus</option>
+                      <option>Library</option>
+                      <option>Canteen</option>
+                      <option>Classroom</option>
+                      <option>Laboratory</option>
+                      <option>Hostel</option>
+                      <option>Parking</option>
+                      <option>Sports Ground</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="dashQuerySubject">Query Subject</label>
+                  <input type="text" id="dashQuerySubject" class="form-input" maxlength="120" placeholder="e.g. Library Desk timing on Saturday?">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="dashQueryText">Query Details</label>
+                  <textarea id="dashQueryText" class="form-textarea" maxlength="600" placeholder="Write your question clearly so campus desk or students can help..."></textarea>
+                </div>
+
+                <div id="dashQueryNotice" class="notice-banner" role="status"></div>
+                <button type="submit" class="btn btn-primary btn-sm" id="dashQuerySubmitBtn" style="align-self: flex-start;">Post Query</button>
+              </form>
+
+              <div style="border-top: 1px solid var(--border-hairline); padding-top: 12px;">
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--ink-primary); margin-bottom: 10px;">Live Campus Queries</div>
+                <div id="dashQueryList" style="display: flex; flex-direction: column; gap: 10px; max-height: 290px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer class="site-footer" style="margin-top: auto;">
         <div class="site-footer-inner">
-          <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
           <div class="footer-links">
             <a href="lost.html">Lost Query</a>
             <a href="found.html">Found Report</a>
@@ -1076,9 +1216,44 @@
     </div>
   </div>
 
-  <!-- Change Password Modal -->
+  <!-- Quick Return Feedback Modal (opens automatically when marking an item Returned/Resolved) -->
+  <div class="modal-backdrop" id="dashReturnFbModal" role="dialog" aria-modal="true" aria-labelledby="dashReturnFbTitle">
+    <div class="modal-panel" style="max-width: 450px;">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Object Recovery Feedback</p>
+          <h2 id="dashReturnFbTitle" style="font-size: 20px;">Share Handover Feedback</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeDashReturnFbBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <p id="dashReturnFbLabel" style="font-size: 13.5px; color: var(--ink-secondary); margin-bottom: 14px;"></p>
+      <form id="dashReturnFbForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
+        <div class="form-group">
+          <label class="form-label">Experience Rating</label>
+          <div class="star-rating-row" id="dashModalStarRow" role="radiogroup" aria-label="Rating out of 5">
+            <button type="button" class="star-btn active" data-star="1" aria-label="1 star">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="2" aria-label="2 stars">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="3" aria-label="3 stars">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="4" aria-label="4 stars">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="5" aria-label="5 stars">&#9733;</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dashReturnFbComment">Your Feedback</label>
+          <textarea id="dashReturnFbComment" class="form-textarea" maxlength="500" placeholder="How was your recovery &amp; handover experience?"></textarea>
+        </div>
+        <div id="dashReturnFbNotice" class="notice-banner" role="status"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="skipDashReturnFbBtn">Later</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="submitDashReturnFbBtn">Submit Feedback</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change / Forgot Password Modal -->
   <div class="modal-backdrop" id="changePwModal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle">
-    <div class="modal-panel" style="max-width: 440px;">
+    <div class="modal-panel" style="max-width: 450px;">
       <div class="modal-header">
         <div>
           <p class="section-kicker" style="margin-bottom: 4px;">Account Security</p>
@@ -1089,7 +1264,10 @@
 
       <form id="changePwForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
         <div class="form-group">
-          <label class="form-label" for="curPwInput">Current Password</label>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <label class="form-label" for="curPwInput">Current Password</label>
+            <button type="button" class="forgot-link-btn" id="switchToForgotPwBtn">Forgot Password?</button>
+          </div>
           <input type="password" id="curPwInput" class="form-input" required>
         </div>
         <div class="form-group">
@@ -1102,6 +1280,52 @@
           <button type="submit" class="btn btn-primary" id="savePwBtn">Update Password</button>
         </div>
       </form>
+
+      <div id="forgotPwFlow" style="display: none; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <button type="button" class="forgot-link-btn" id="backToChangePwBtn">&larr; Back to Change Password</button>
+          <span class="tabular-nums" id="fpStepBadge" style="font-size: 11.5px; color: var(--ink-muted);">Step 1 of 3</span>
+        </div>
+
+        <div id="fpStep1" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="fpEmailInput">Registered College Email</label>
+            <input type="email" id="fpEmailInput" class="form-input" placeholder="student@college.edu" required>
+          </div>
+          <button type="button" class="btn btn-primary" id="fpSendCodeBtn">Send Verification Code</button>
+        </div>
+
+        <div id="fpStep2" style="display: none; flex-direction: column; gap: 12px;">
+          <p style="font-size: 13px; color: var(--ink-secondary);">
+            Enter the 6-digit verification code sent to <strong id="fpTargetEmailLabel"></strong>.
+          </p>
+          <div id="fpPreviewCodeBox" class="otp-preview-box">
+            Preview Verification Code: <span id="fpPreviewCodeVal" class="otp-preview-code"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fpCodeInput">Verification Code</label>
+            <input type="text" id="fpCodeInput" class="form-input tabular-nums" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code">
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <button type="button" class="forgot-link-btn" id="fpResendCodeBtn">Resend Code</button>
+            <button type="button" class="btn btn-primary" id="fpVerifyCodeBtn">Verify Code</button>
+          </div>
+        </div>
+
+        <div id="fpStep3" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="fpNewPwInput">New Password</label>
+            <input type="password" id="fpNewPwInput" class="form-input" placeholder="Include at least 1 special character (@, #, $, !)">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fpConfirmPwInput">Confirm New Password</label>
+            <input type="password" id="fpConfirmPwInput" class="form-input" placeholder="Re-enter new password">
+          </div>
+          <button type="button" class="btn btn-primary" id="fpResetPwBtn">Verify &amp; Save Password</button>
+        </div>
+
+        <div id="fpNotice" class="notice-banner" role="status"></div>
+      </div>
     </div>
   </div>
 
@@ -1167,11 +1391,6 @@
         if (e.key === "Escape") closeDropdowns();
       });
 
-      document.getElementById("profileAiBtn").addEventListener("click", function () {
-        closeDropdowns();
-        window.CampusPortal.openAssistant();
-      });
-
       function signOutNow() {
         window.CampusPortal.clearToken();
         window.location.href = "login.html";
@@ -1189,6 +1408,9 @@
       let cachedMessages = [];
       let cachedItems = [];
       let cachedClaims = [];
+      let cachedFeedbacks = [];
+      let cachedQueries = [];
+      let cachedUserEmail = "";
 
       const messageFeed = document.getElementById("messageFeed");
       const ledgerContainer = document.getElementById("ledgerContainer");
@@ -1534,7 +1756,7 @@
                       <td style="text-align: right; white-space: nowrap;">
                         ${
                           item.status !== "RETURNED"
-                            ? `<button type="button" class="btn btn-secondary btn-sm" data-mark-returned="${esc(item.id)}">Mark Returned</button>`
+                            ? `<button type="button" class="btn btn-secondary btn-sm" data-mark-returned="${esc(item.id)}">${item.type === "FOUND" ? "Mark Returned (+5 pts)" : "Mark Resolved"}</button>`
                             : `<span style="font-size: 12px; color: var(--ink-muted);">Closed</span>`
                         }
                       </td>
@@ -1549,6 +1771,7 @@
         ledgerContainer.querySelectorAll("[data-mark-returned]").forEach(function (btn) {
           btn.addEventListener("click", async function () {
             const id = btn.getAttribute("data-mark-returned");
+            const targetItem = cachedItems.find(function (x) { return String(x.id) === String(id); });
             btn.disabled = true;
             try {
               await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(id)}/status`, {
@@ -1556,6 +1779,9 @@
                 body: JSON.stringify({ status: "RETURNED" }),
               });
               await loadAllData();
+              if (targetItem && typeof openDashReturnFbModal === "function") {
+                openDashReturnFbModal(targetItem);
+              }
             } catch {
               btn.disabled = false;
             }
@@ -1598,7 +1824,7 @@
         const myLost = myData.myLost || [];
         const myFound = myData.myFound || [];
         const myClaims = myData.myClaims || [];
-        const rewards = myData.rewards || { points: 0, returnsCount: 0, certificateTarget: 5 };
+        const rewards = myData.rewards || { points: 0, returnsCount: 0, badgeTargetPoints: 200, badgeEarned: false };
 
         animateCounter(document.getElementById("myKpiLost"), myLost.length);
         animateCounter(document.getElementById("myKpiFound"), myFound.length);
@@ -1635,10 +1861,36 @@
             .join("");
         }
 
-        const target = Math.max(1, Number(rewards.certificateTarget) || 5);
-        const returnsCount = Number(rewards.returnsCount) || 0;
-        document.getElementById("rewardCertProgress").textContent = `${returnsCount}/${target} returns for certificate`;
-        document.getElementById("rewardProgressBar").style.width = `${Math.min(100, Math.round((returnsCount / target) * 100))}%`;
+        const badgeTarget = Math.max(1, Number(rewards.badgeTargetPoints) || 200);
+        const pointsEarned = Number(rewards.points) || 0;
+        const badgeUnlocked = Boolean(rewards.badgeEarned) || pointsEarned >= badgeTarget;
+        document.getElementById("rewardCertProgress").textContent = badgeUnlocked
+          ? `🏅 Badge Earned (${pointsEarned}/${badgeTarget} pts)`
+          : `${pointsEarned}/${badgeTarget} pts for badge`;
+        document.getElementById("rewardProgressBar").style.width = `${Math.min(100, Math.round((pointsEarned / badgeTarget) * 100))}%`;
+        const badgePill = document.getElementById("rewardBadgePill");
+        if (badgePill) {
+          badgePill.style.display = badgeUnlocked ? "inline-flex" : "none";
+        }
+        const hintBox = document.getElementById("rewardExplainHint");
+        if (hintBox) {
+          const resolvedOwnLost = myLost.some(function (i) { return i.status === "RETURNED"; });
+          if (pointsEarned === 0 && resolvedOwnLost && myFound.length === 0) {
+            hintBox.style.display = "flex";
+            hintBox.innerHTML = `
+              <span>Why 0 pts? You resolved your own <strong>Lost</strong> report — points are earned only when you return someone else&rsquo;s found item.</span>
+              <a href="found.html" class="btn btn-primary btn-sm" style="align-self: flex-start;">&#x1F381; Report Found Item (+5 pts)</a>
+            `;
+          } else if (pointsEarned === 0 && myFound.some(function (i) { return i.status !== "RETURNED"; })) {
+            hintBox.style.display = "flex";
+            hintBox.innerHTML = `
+              <span>You have an active <strong>Found Item</strong>! Once handed over, click <strong>Mark Returned (+5 pts)</strong> in My Reports to receive your points.</span>
+              <a href="my-reports.html?tab=FOUND" class="btn btn-secondary btn-sm" style="align-self: flex-start;">Go to My Found Reports &rarr;</a>
+            `;
+          } else {
+            hintBox.style.display = "none";
+          }
+        }
 
         const findersBox = document.getElementById("topFindersBox");
         const finders = myData.topFinders || [];
@@ -1702,14 +1954,59 @@
         }
       }
 
+      function renderZoneRadar() {
+        const grid = document.getElementById("zoneRadarGrid");
+        if (!grid) return;
+        const ZONES = ["Library", "Canteen", "Classroom", "Laboratory", "Hostel", "Parking", "Sports Ground"];
+        const statsByZone = {};
+        ZONES.forEach(function (z) { statsByZone[z] = { lost: 0, found: 0 }; });
+
+        cachedItems.forEach(function (item) {
+          if (!item || item.status === "RETURNED") return;
+          const loc = String(item.location || "");
+          if (!statsByZone[loc]) return;
+          if (item.type === "LOST") statsByZone[loc].lost += 1;
+          if (item.type === "FOUND") statsByZone[loc].found += 1;
+        });
+
+        const maxTotal = Math.max(
+          1,
+          ...ZONES.map(function (z) { return statsByZone[z].lost + statsByZone[z].found; })
+        );
+
+        grid.innerHTML = ZONES.map(function (zone) {
+          const st = statsByZone[zone];
+          const total = st.lost + st.found;
+          const pct = total > 0 ? Math.max(14, Math.round((total / maxTotal) * 100)) : 0;
+          return `
+            <a href="search.html?location=${encodeURIComponent(zone)}" class="zone-radar-card">
+              <div class="zone-radar-top">
+                <span class="zone-radar-name">${esc(zone)}</span>
+                <span class="zone-radar-total">${total} active</span>
+              </div>
+              <div class="zone-radar-counts">
+                <span>${st.lost} Lost</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>${st.found} Found</span>
+              </div>
+              <div class="zone-radar-bar">
+                <div class="zone-radar-fill" style="width: ${pct}%;"></div>
+              </div>
+            </a>
+          `;
+        }).join("");
+      }
+
       async function loadAllData() {
-        const [statsRes, msgRes, itemsRes, claimsRes, myReportsRes, meRes] = await Promise.all([
+        const [statsRes, msgRes, itemsRes, claimsRes, myReportsRes, meRes, fbRes, qryRes] = await Promise.all([
           window.CampusPortal.apiFetch("/api/stats"),
           window.CampusPortal.apiFetch("/api/messages"),
           window.CampusPortal.apiFetch("/api/items"),
           window.CampusPortal.apiFetch("/api/claims"),
           window.CampusPortal.apiFetch("/api/my-reports"),
           window.CampusPortal.fetchMyProfile(),
+          window.CampusPortal.apiFetch("/api/feedback"),
+          window.CampusPortal.apiFetch("/api/queries"),
         ]);
 
         const s = statsRes.stats || {};
@@ -1721,31 +2018,92 @@
         cachedMessages = msgRes.messages || [];
         cachedItems = itemsRes.items || [];
         cachedClaims = claimsRes.claims || [];
+        cachedFeedbacks = fbRes.feedbacks || [];
+        cachedQueries = qryRes.queries || [];
+        cachedUserEmail = (meRes && meRes.email) || "";
 
         renderPersonalOverview(myReportsRes || {}, meRes);
         renderNotifications();
+        renderZoneRadar();
         renderCharts(s);
         renderPotentialMatches();
         renderMessages();
         renderLedger();
+        renderFeedbackSection(myReportsRes || {});
+        renderQueriesSection();
       }
 
       const changePwModal = document.getElementById("changePwModal");
+      const changePwTitle = document.getElementById("changePwTitle");
+      const changePwForm = document.getElementById("changePwForm");
       const changePwNotice = document.getElementById("changePwNotice");
+
+      const forgotPwFlow = document.getElementById("forgotPwFlow");
+      const fpStepBadge = document.getElementById("fpStepBadge");
+      const fpStep1 = document.getElementById("fpStep1");
+      const fpStep2 = document.getElementById("fpStep2");
+      const fpStep3 = document.getElementById("fpStep3");
+      const fpEmailInput = document.getElementById("fpEmailInput");
+      const fpTargetEmailLabel = document.getElementById("fpTargetEmailLabel");
+      const fpPreviewCodeBox = document.getElementById("fpPreviewCodeBox");
+      const fpPreviewCodeVal = document.getElementById("fpPreviewCodeVal");
+      const fpCodeInput = document.getElementById("fpCodeInput");
+      const fpNewPwInput = document.getElementById("fpNewPwInput");
+      const fpConfirmPwInput = document.getElementById("fpConfirmPwInput");
+      const fpNotice = document.getElementById("fpNotice");
+      let fpResetEmail = "";
+      let fpResetToken = "";
+
+      function setFpStep(step) {
+        fpStep1.style.display = step === 1 ? "flex" : "none";
+        fpStep2.style.display = step === 2 ? "flex" : "none";
+        fpStep3.style.display = step === 3 ? "flex" : "none";
+        fpStepBadge.textContent = "Step " + step + " of 3";
+      }
+
+      function showChangePwMode() {
+        changePwTitle.textContent = "Change Password";
+        changePwForm.style.display = "flex";
+        forgotPwFlow.style.display = "none";
+        window.CampusPortal.clearNotice(changePwNotice);
+        window.CampusPortal.clearNotice(fpNotice);
+      }
+
+      function showForgotPwMode() {
+        changePwTitle.textContent = "Reset Forgotten Password";
+        changePwForm.style.display = "none";
+        forgotPwFlow.style.display = "flex";
+        fpResetToken = "";
+        fpCodeInput.value = "";
+        fpNewPwInput.value = "";
+        fpConfirmPwInput.value = "";
+        fpPreviewCodeBox.style.display = "none";
+        if (cachedUserEmail && !fpEmailInput.value.trim()) {
+          fpEmailInput.value = cachedUserEmail;
+        }
+        window.CampusPortal.clearNotice(fpNotice);
+        setFpStep(1);
+      }
+
       function openChangePasswordModal() {
         closeDropdowns();
-        window.CampusPortal.clearNotice(changePwNotice);
-        document.getElementById("changePwForm").reset();
+        changePwForm.reset();
+        showChangePwMode();
         changePwModal.classList.add("open");
       }
+
       document.getElementById("openChangePwBtn").addEventListener("click", openChangePasswordModal);
       document.getElementById("topbarChangePwBtn").addEventListener("click", openChangePasswordModal);
+      document.getElementById("switchToForgotPwBtn").addEventListener("click", showForgotPwMode);
+      document.getElementById("backToChangePwBtn").addEventListener("click", showChangePwMode);
+
       function closeChangePw() {
         changePwModal.classList.remove("open");
       }
       document.getElementById("closeChangePwBtn").addEventListener("click", closeChangePw);
       document.getElementById("cancelChangePwBtn").addEventListener("click", closeChangePw);
-      document.getElementById("changePwForm").addEventListener("submit", async function (e) {
+
+      changePwForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         window.CampusPortal.clearNotice(changePwNotice);
         const currentPassword = document.getElementById("curPwInput").value;
@@ -1763,6 +2121,95 @@
           window.CampusPortal.renderNotice(changePwNotice, "error", err.message || "Could not change password.");
         } finally {
           saveBtn.disabled = false;
+        }
+      });
+
+      async function requestDashResetCode() {
+        window.CampusPortal.clearNotice(fpNotice);
+        const email = fpEmailInput.value.trim().toLowerCase();
+        if (!email) {
+          window.CampusPortal.renderNotice(fpNotice, "error", "Please enter your College Email address.");
+          return;
+        }
+        const btn = document.getElementById("fpSendCodeBtn");
+        btn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/request", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({ email }),
+          });
+          fpResetEmail = email;
+          fpTargetEmailLabel.textContent = email;
+          if (data.deliveryMode === "preview" && data.previewCode) {
+            fpPreviewCodeVal.textContent = data.previewCode;
+            fpPreviewCodeBox.style.display = "block";
+          } else {
+            fpPreviewCodeBox.style.display = "none";
+          }
+          setFpStep(2);
+          window.CampusPortal.renderNotice(fpNotice, "success", data.message || "Verification code sent.");
+        } catch (err) {
+          window.CampusPortal.renderNotice(fpNotice, "error", err.message || "Could not send verification code.");
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      document.getElementById("fpSendCodeBtn").addEventListener("click", requestDashResetCode);
+      document.getElementById("fpResendCodeBtn").addEventListener("click", requestDashResetCode);
+
+      document.getElementById("fpVerifyCodeBtn").addEventListener("click", async function () {
+        window.CampusPortal.clearNotice(fpNotice);
+        const code = fpCodeInput.value.trim();
+        if (!code) {
+          window.CampusPortal.renderNotice(fpNotice, "error", "Please enter the 6-digit verification code.");
+          return;
+        }
+        const btn = document.getElementById("fpVerifyCodeBtn");
+        btn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/verify", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({ email: fpResetEmail, code }),
+          });
+          fpResetToken = data.resetToken || "";
+          setFpStep(3);
+          window.CampusPortal.renderNotice(fpNotice, "success", data.message || "Email verified! Set your new password.");
+        } catch (err) {
+          window.CampusPortal.renderNotice(fpNotice, "error", err.message || "Invalid verification code.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("fpResetPwBtn").addEventListener("click", async function () {
+        window.CampusPortal.clearNotice(fpNotice);
+        const newPassword = fpNewPwInput.value;
+        const confirmPw = fpConfirmPwInput.value;
+        if (!newPassword) {
+          window.CampusPortal.renderNotice(fpNotice, "error", "Please enter your new password.");
+          return;
+        }
+        if (newPassword !== confirmPw) {
+          window.CampusPortal.renderNotice(fpNotice, "error", "New password and Confirm Password do not match.");
+          return;
+        }
+        const btn = document.getElementById("fpResetPwBtn");
+        btn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/reset", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({ email: fpResetEmail, resetToken: fpResetToken, newPassword }),
+          });
+          window.CampusPortal.renderNotice(fpNotice, "success", data.message || "Password reset successfully!");
+          setTimeout(closeChangePw, 1000);
+        } catch (err) {
+          window.CampusPortal.renderNotice(fpNotice, "error", err.message || "Could not reset password.");
+        } finally {
+          btn.disabled = false;
         }
       });
 
@@ -1813,6 +2260,246 @@
           activeTab = btn.getAttribute("data-tab");
           renderLedger();
         });
+      });
+
+      // Recovery Feedback & Campus Query Desk Logic
+      let dashFbRating = 5;
+      let dashModalFbRating = 5;
+      let dashReturnFbItem = null;
+
+      function bindStarGroup(containerId, onChange) {
+        const row = document.getElementById(containerId);
+        if (!row) return function () {};
+        function setVal(val) {
+          onChange(val);
+          row.querySelectorAll(".star-btn").forEach(function (b) {
+            const s = Number(b.getAttribute("data-star"));
+            b.classList.toggle("active", s <= val);
+          });
+        }
+        row.querySelectorAll(".star-btn").forEach(function (b) {
+          b.addEventListener("click", function () {
+            setVal(Number(b.getAttribute("data-star")) || 5);
+          });
+        });
+        return setVal;
+      }
+
+      const setDashStars = bindStarGroup("dashStarRow", function (v) { dashFbRating = v; });
+      const setDashModalStars = bindStarGroup("dashModalStarRow", function (v) { dashModalFbRating = v; });
+
+      function renderStarsText(n) {
+        const count = Math.max(1, Math.min(5, Math.round(Number(n) || 5)));
+        return "&#9733;".repeat(count) + "&#9734;".repeat(5 - count);
+      }
+
+      function renderFeedbackSection(myData) {
+        const selectEl = document.getElementById("dashFbItemSelect");
+        if (selectEl) {
+          const prevVal = selectEl.value;
+          const myReturned = [].concat(myData.myLost || [], myData.myFound || []).filter(function (i) {
+            return i.status === "RETURNED";
+          });
+          selectEl.innerHTML = `<option value="">General Portal / Desk Experience</option>` +
+            myReturned.map(function (i) {
+              return `<option value="${esc(i.id)}">${esc(i.itemName)} (${esc(i.type)})</option>`;
+            }).join("");
+          if (prevVal && Array.from(selectEl.options).some(function (o) { return o.value === prevVal; })) {
+            selectEl.value = prevVal;
+          }
+        }
+
+        const listEl = document.getElementById("dashFeedbackList");
+        if (!listEl) return;
+        if (!cachedFeedbacks.length) {
+          listEl.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted);">No feedback submitted yet. Be the first to share your handover experience!</p>`;
+          return;
+        }
+        listEl.innerHTML = cachedFeedbacks.slice(0, 12).map(function (fb) {
+          return `
+            <article class="feedback-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 13.5px; color: var(--ink-primary);">${esc(fb.itemName)}</strong>
+                <span class="feedback-stars-display" aria-label="${esc(fb.rating)} out of 5 stars">${renderStarsText(fb.rating)}</span>
+              </div>
+              <p style="font-size: 13px; color: var(--ink-secondary); line-height: 1.5; margin: 0;">${esc(fb.comment)}</p>
+              <span style="font-size: 11.5px; color: var(--ink-muted);">${esc(fb.authorLabel)} &middot; ${fmt(fb.createdAt)}</span>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderQueriesSection() {
+        const listEl = document.getElementById("dashQueryList");
+        if (!listEl) return;
+        if (!cachedQueries.length) {
+          listEl.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted);">No campus queries posted yet. Ask a question above!</p>`;
+          return;
+        }
+        listEl.innerHTML = cachedQueries.slice(0, 15).map(function (q) {
+          const stCls = q.status === "Resolved" ? "status-found" : q.status === "Answered" ? "status-pending" : "status-lost";
+          const repliesHtml = (q.replies || []).length > 0
+            ? `<div class="query-reply-list">${q.replies.map(function (r) {
+                return `<div class="query-reply-entry"><strong>${esc(r.authorLabel)}:</strong> ${esc(r.text)}</div>`;
+              }).join("")}</div>`
+            : "";
+          return `
+            <article class="query-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 13.5px; color: var(--ink-primary);">${esc(q.subject)}</strong>
+                <span class="status-label ${stCls}">${esc(String(q.status || "Open").toUpperCase())}</span>
+              </div>
+              <div style="font-size: 11.5px; color: var(--ink-muted);">${esc(q.category)} &middot; ${esc(q.location)} &middot; ${esc(q.authorLabel)} &middot; ${fmt(q.createdAt)}</div>
+              <p style="font-size: 13px; color: var(--ink-secondary); line-height: 1.5; margin: 0;">${esc(q.question)}</p>
+              ${repliesHtml}
+              <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap;">
+                <input type="text" class="form-input" style="height: 32px; font-size: 12.5px; flex: 1; min-width: 140px;" data-query-reply-input="${esc(q.id)}" placeholder="Write a helpful reply..." maxlength="400">
+                <button type="button" class="btn btn-secondary btn-sm" data-query-reply-btn="${esc(q.id)}">Reply</button>
+                ${q.isMine && q.status !== "Resolved" ? `<button type="button" class="btn btn-primary btn-sm" data-query-resolve-btn="${esc(q.id)}">Mark Resolved</button>` : ""}
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("[data-query-reply-btn]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const qId = btn.getAttribute("data-query-reply-btn");
+            const input = listEl.querySelector(`[data-query-reply-input="${CSS.escape(qId)}"]`);
+            const text = input ? input.value.trim() : "";
+            if (text.length < 2) return;
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/queries/${encodeURIComponent(qId)}/reply`, {
+                method: "POST",
+                body: JSON.stringify({ text }),
+              });
+              await loadAllData();
+            } catch {
+              btn.disabled = false;
+            }
+          });
+        });
+
+        listEl.querySelectorAll("[data-query-resolve-btn]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const qId = btn.getAttribute("data-query-resolve-btn");
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/queries/${encodeURIComponent(qId)}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: "Resolved" }),
+              });
+              await loadAllData();
+            } catch {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      document.getElementById("dashFeedbackForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const notice = document.getElementById("dashFbNotice");
+        window.CampusPortal.clearNotice(notice);
+        const selectEl = document.getElementById("dashFbItemSelect");
+        const itemId = selectEl.value;
+        const itemName = itemId ? selectEl.options[selectEl.selectedIndex].text : "General Portal / Desk Experience";
+        const comment = document.getElementById("dashFbComment").value.trim();
+        if (comment.length < 3) {
+          window.CampusPortal.renderNotice(notice, "error", "Please write at least 3 characters of feedback.");
+          return;
+        }
+        const btn = document.getElementById("dashFbSubmitBtn");
+        btn.disabled = true;
+        try {
+          const res = await window.CampusPortal.apiFetch("/api/feedback", {
+            method: "POST",
+            body: JSON.stringify({ itemId, itemName, rating: dashFbRating, comment }),
+          });
+          document.getElementById("dashFbComment").value = "";
+          setDashStars(5);
+          window.CampusPortal.renderNotice(notice, "success", res.message || "Feedback saved!");
+          await loadAllData();
+        } catch (err) {
+          window.CampusPortal.renderNotice(notice, "error", err.message || "Could not submit feedback.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("dashQueryForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const notice = document.getElementById("dashQueryNotice");
+        window.CampusPortal.clearNotice(notice);
+        const category = document.getElementById("dashQueryCategory").value;
+        const location = document.getElementById("dashQueryLocation").value;
+        const subject = document.getElementById("dashQuerySubject").value.trim();
+        const question = document.getElementById("dashQueryText").value.trim();
+        if (subject.length < 3 || question.length < 5) {
+          window.CampusPortal.renderNotice(notice, "error", "Please enter a query subject and question details.");
+          return;
+        }
+        const btn = document.getElementById("dashQuerySubmitBtn");
+        btn.disabled = true;
+        try {
+          const res = await window.CampusPortal.apiFetch("/api/queries", {
+            method: "POST",
+            body: JSON.stringify({ category, location, subject, question }),
+          });
+          document.getElementById("dashQuerySubject").value = "";
+          document.getElementById("dashQueryText").value = "";
+          window.CampusPortal.renderNotice(notice, "success", res.message || "Query posted!");
+          await loadAllData();
+        } catch (err) {
+          window.CampusPortal.renderNotice(notice, "error", err.message || "Could not post query.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      const dashReturnFbModal = document.getElementById("dashReturnFbModal");
+      function openDashReturnFbModal(item) {
+        dashReturnFbItem = item;
+        document.getElementById("dashReturnFbLabel").textContent = `Item recovered: ${item.itemName || "Campus Item"}. Share quick handover feedback!`;
+        document.getElementById("dashReturnFbComment").value = "";
+        setDashModalStars(5);
+        window.CampusPortal.clearNotice(document.getElementById("dashReturnFbNotice"));
+        dashReturnFbModal.classList.add("open");
+      }
+      function closeDashReturnFbModal() {
+        dashReturnFbModal.classList.remove("open");
+        dashReturnFbItem = null;
+      }
+      document.getElementById("closeDashReturnFbBtn").addEventListener("click", closeDashReturnFbModal);
+      document.getElementById("skipDashReturnFbBtn").addEventListener("click", closeDashReturnFbModal);
+      document.getElementById("dashReturnFbForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const notice = document.getElementById("dashReturnFbNotice");
+        window.CampusPortal.clearNotice(notice);
+        const comment = document.getElementById("dashReturnFbComment").value.trim();
+        if (comment.length < 3) {
+          window.CampusPortal.renderNotice(notice, "error", "Please write at least 3 characters of feedback.");
+          return;
+        }
+        const btn = document.getElementById("submitDashReturnFbBtn");
+        btn.disabled = true;
+        try {
+          await window.CampusPortal.apiFetch("/api/feedback", {
+            method: "POST",
+            body: JSON.stringify({
+              itemId: dashReturnFbItem ? dashReturnFbItem.id : "",
+              itemName: dashReturnFbItem ? dashReturnFbItem.itemName : "",
+              rating: dashModalFbRating,
+              comment,
+            }),
+          });
+          closeDashReturnFbModal();
+          await loadAllData();
+        } catch (err) {
+          window.CampusPortal.renderNotice(notice, "error", err.message || "Could not save feedback.");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       await loadAllData();

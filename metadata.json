@@ -1,0 +1,8 @@
+{
+  "name": "CampusRecovery — College Lost & Found Portal",
+  "description": "Official College Lost & Found Portal. Report lost items, log found belongings, verify ownership with QR Handover Passes, and broadcast campus recovery alerts safely.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

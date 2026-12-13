@@ -111,8 +111,8 @@
       </div>
 
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="lost.html" class="btn btn-secondary btn-sm">+ Lost Query</a>
-        <a href="found.html" class="btn btn-primary btn-sm">+ Found Report</a>
+        <a href="lost.html" class="btn btn-secondary btn-sm">&#x1F4E6; Lost Query</a>
+        <a href="found.html" class="btn btn-primary btn-sm">&#x1F381; Found Report</a>
       </div>
     </div>
   </section>
@@ -123,9 +123,9 @@
         <div class="catalog-toolbar" style="margin-bottom: 0;">
           <div class="segmented-tabs" role="tablist" aria-label="Separate Lost and Found sections">
             <button type="button" class="segmented-tab" data-status="ALL">All Items</button>
-            <button type="button" class="segmented-tab" data-status="LOST">Lost</button>
-            <button type="button" class="segmented-tab" data-status="FOUND">Found</button>
-            <button type="button" class="segmented-tab" data-status="RETURNED">Returned</button>
+            <button type="button" class="segmented-tab" data-status="LOST">&#x1F4E6; Lost</button>
+            <button type="button" class="segmented-tab" data-status="FOUND">&#x1F381; Found</button>
+            <button type="button" class="segmented-tab" data-status="RETURNED">&#x2705; Returned</button>
           </div>
 
           <div style="font-size: 13px; color: var(--ink-muted);">
@@ -293,7 +293,6 @@
 
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
       <div class="footer-links">
         <a href="dashboard.html">Dashboard</a>
         <a href="lost.html">Lost Query</a>
@@ -334,6 +333,11 @@
 
       const params = new URLSearchParams(window.location.search);
       const initialView = (params.get("view") || "ALL").toUpperCase();
+      const initialLoc = params.get("location") || "";
+      if (initialLoc) {
+        const hasOption = Array.from(locationFilter.options).some(function (opt) { return opt.value === initialLoc; });
+        if (hasOption) locationFilter.value = initialLoc;
+      }
       let statusFilter = ["LOST", "FOUND", "RETURNED", "ALL"].includes(initialView) ? initialView : "ALL";
       let allItems = [];
       let activeItem = null;

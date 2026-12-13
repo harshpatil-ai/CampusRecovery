@@ -160,6 +160,46 @@
       gap: 12px;
     }
 
+    .password-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .forgot-link-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .forgot-link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .otp-preview-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px dashed var(--accent-border);
+      font-size: 13px;
+      color: var(--ink-primary);
+      display: none;
+    }
+
+    .otp-preview-code {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--accent);
+    }
+
     @media (max-width: 880px) {
       .auth-card {
         grid-template-columns: 1fr;
@@ -346,7 +386,10 @@
           </div>
 
           <div class="form-group" id="passwordGroup">
-            <label class="form-label" for="password">Password</label>
+            <div class="password-label-row">
+              <label class="form-label" for="password">Password</label>
+              <button type="button" class="forgot-link-btn" id="openForgotPwBtn">Forgot Password?</button>
+            </div>
             <div class="password-wrap">
               <input type="password" id="password" class="form-input" style="padding-right: 42px;" placeholder="Enter password (any words or numbers)" required>
               <button type="button" class="password-toggle" id="eye" aria-label="Show password">
@@ -383,9 +426,70 @@
     </div>
   </main>
 
+  <!-- Forgot Password Modal -->
+  <div class="modal-backdrop" id="forgotPwModal" role="dialog" aria-modal="true" aria-labelledby="loginFpTitle">
+    <div class="modal-panel" style="max-width: 440px;">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Account Recovery</p>
+          <h2 id="loginFpTitle" style="font-size: 20px;">Forgot Password</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeLoginFpBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-size: 12.5px; color: var(--ink-secondary);">Reset via College Email Code</span>
+          <span class="tabular-nums" id="loginFpStepBadge" style="font-size: 11.5px; color: var(--ink-muted);">Step 1 of 3</span>
+        </div>
+
+        <div id="loginFpStep1" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="loginFpEmail">Enter Your College Email</label>
+            <input type="email" id="loginFpEmail" class="form-input" placeholder="student@college.edu" required>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" class="btn btn-secondary" id="cancelLoginFpBtn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="loginFpSendBtn">Send Verification Code</button>
+          </div>
+        </div>
+
+        <div id="loginFpStep2" style="display: none; flex-direction: column; gap: 12px;">
+          <p style="font-size: 13px; color: var(--ink-secondary);">
+            Enter the 6-digit verification code sent to <strong id="loginFpTargetEmail"></strong>.
+          </p>
+          <div id="loginFpPreviewBox" class="otp-preview-box">
+            Preview Verification Code: <span id="loginFpPreviewCode" class="otp-preview-code"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="loginFpCode">Email Verification Code</label>
+            <input type="text" id="loginFpCode" class="form-input tabular-nums" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code">
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <button type="button" class="forgot-link-btn" id="loginFpResendBtn">Resend Code</button>
+            <button type="button" class="btn btn-primary" id="loginFpVerifyBtn">Verify Code</button>
+          </div>
+        </div>
+
+        <div id="loginFpStep3" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="loginFpNewPw">New Password</label>
+            <input type="password" id="loginFpNewPw" class="form-input" placeholder="Include at least 1 special character (@, #, $, !)">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="loginFpConfirmPw">Confirm New Password</label>
+            <input type="password" id="loginFpConfirmPw" class="form-input" placeholder="Re-enter new password">
+          </div>
+          <button type="button" class="btn btn-primary" id="loginFpResetBtn">Change Password</button>
+        </div>
+
+        <div id="loginFpNotice" class="notice-banner" role="status"></div>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
       <div class="footer-links">
         <a href="index.html">Website Home</a>
         <a href="index.html#help">Help</a>
@@ -426,12 +530,14 @@
       const defaultPwWrap = document.getElementById("defaultPwWrap");
       const useDefaultPwCheck = document.getElementById("useDefaultPwCheck");
       const defaultPwBanner = document.getElementById("defaultPwBanner");
+      const openForgotPwBtn = document.getElementById("openForgotPwBtn");
 
       function syncDefaultPwUi() {
         const useDefault = mode === "register" && useDefaultPwCheck.checked;
         defaultPwBanner.style.display = useDefault ? "flex" : "none";
         passwordGroup.style.display = useDefault ? "none" : "flex";
         confirmPasswordWrap.style.display = mode === "register" && !useDefault ? "flex" : "none";
+        openForgotPwBtn.style.display = mode === "login" ? "inline-flex" : "none";
       }
 
       useDefaultPwCheck.addEventListener("change", syncDefaultPwUi);
@@ -582,6 +688,139 @@
         } catch (err) {
           window.CampusPortal.renderNotice(message, "error", err.message || "Authentication failed.");
           submitBtn.disabled = false;
+        }
+      });
+
+      const forgotPwModal = document.getElementById("forgotPwModal");
+      const loginFpStepBadge = document.getElementById("loginFpStepBadge");
+      const loginFpStep1 = document.getElementById("loginFpStep1");
+      const loginFpStep2 = document.getElementById("loginFpStep2");
+      const loginFpStep3 = document.getElementById("loginFpStep3");
+      const loginFpEmail = document.getElementById("loginFpEmail");
+      const loginFpTargetEmail = document.getElementById("loginFpTargetEmail");
+      const loginFpPreviewBox = document.getElementById("loginFpPreviewBox");
+      const loginFpPreviewCode = document.getElementById("loginFpPreviewCode");
+      const loginFpCode = document.getElementById("loginFpCode");
+      const loginFpNewPw = document.getElementById("loginFpNewPw");
+      const loginFpConfirmPw = document.getElementById("loginFpConfirmPw");
+      const loginFpNotice = document.getElementById("loginFpNotice");
+      let loginFpTarget = "";
+      let loginFpToken = "";
+
+      function setLoginFpStep(step) {
+        loginFpStep1.style.display = step === 1 ? "flex" : "none";
+        loginFpStep2.style.display = step === 2 ? "flex" : "none";
+        loginFpStep3.style.display = step === 3 ? "flex" : "none";
+        loginFpStepBadge.textContent = "Step " + step + " of 3";
+      }
+
+      function closeLoginFpModal() {
+        forgotPwModal.classList.remove("open");
+      }
+
+      openForgotPwBtn.addEventListener("click", function () {
+        loginFpToken = "";
+        loginFpCode.value = "";
+        loginFpNewPw.value = "";
+        loginFpConfirmPw.value = "";
+        loginFpPreviewBox.style.display = "none";
+        const typed = emailInput.value.trim();
+        loginFpEmail.value = typed.includes("@") ? typed : "";
+        window.CampusPortal.clearNotice(loginFpNotice);
+        setLoginFpStep(1);
+        forgotPwModal.classList.add("open");
+      });
+
+      document.getElementById("closeLoginFpBtn").addEventListener("click", closeLoginFpModal);
+      document.getElementById("cancelLoginFpBtn").addEventListener("click", closeLoginFpModal);
+
+      async function requestLoginResetCode() {
+        window.CampusPortal.clearNotice(loginFpNotice);
+        const email = loginFpEmail.value.trim().toLowerCase();
+        if (!email) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", "Please enter your College Email address.");
+          return;
+        }
+        const btn = document.getElementById("loginFpSendBtn");
+        btn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/request", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({ email }),
+          });
+          loginFpTarget = email;
+          loginFpTargetEmail.textContent = email;
+          if (data.deliveryMode === "preview" && data.previewCode) {
+            loginFpPreviewCode.textContent = data.previewCode;
+            loginFpPreviewBox.style.display = "block";
+          } else {
+            loginFpPreviewBox.style.display = "none";
+          }
+          setLoginFpStep(2);
+          window.CampusPortal.renderNotice(loginFpNotice, "success", data.message || "Verification code sent.");
+        } catch (err) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", err.message || "Could not send verification code.");
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      document.getElementById("loginFpSendBtn").addEventListener("click", requestLoginResetCode);
+      document.getElementById("loginFpResendBtn").addEventListener("click", requestLoginResetCode);
+
+      document.getElementById("loginFpVerifyBtn").addEventListener("click", async function () {
+        window.CampusPortal.clearNotice(loginFpNotice);
+        const code = loginFpCode.value.trim();
+        if (!code) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", "Please enter the 6-digit verification code.");
+          return;
+        }
+        const btn = document.getElementById("loginFpVerifyBtn");
+        btn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/verify", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({ email: loginFpTarget, code }),
+          });
+          loginFpToken = data.resetToken || "";
+          setLoginFpStep(3);
+          window.CampusPortal.renderNotice(loginFpNotice, "success", data.message || "Email verified! Set your new password.");
+        } catch (err) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", err.message || "Invalid verification code.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("loginFpResetBtn").addEventListener("click", async function () {
+        window.CampusPortal.clearNotice(loginFpNotice);
+        const newPassword = loginFpNewPw.value;
+        const confirmPw = loginFpConfirmPw.value;
+        if (!newPassword) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", "Please enter a new password.");
+          return;
+        }
+        if (newPassword !== confirmPw) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", "New password and Confirm Password do not match.");
+          return;
+        }
+        const btn = document.getElementById("loginFpResetBtn");
+        btn.disabled = true;
+        try {
+          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/reset", {
+            method: "POST",
+            skipAuthRedirect: true,
+            body: JSON.stringify({ email: loginFpTarget, resetToken: loginFpToken, newPassword }),
+          });
+          emailInput.value = loginFpTarget;
+          window.CampusPortal.renderNotice(loginFpNotice, "success", data.message || "Password reset successfully!");
+          setTimeout(closeLoginFpModal, 1000);
+        } catch (err) {
+          window.CampusPortal.renderNotice(loginFpNotice, "error", err.message || "Could not reset password.");
+        } finally {
+          btn.disabled = false;
         }
       });
     });

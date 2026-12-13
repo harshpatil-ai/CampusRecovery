@@ -4,7 +4,8 @@ const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
-const { GoogleGenAI } = require("@google/genai");
+const nodemailer = require("nodemailer");
+const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
 require("dotenv").config();
 
 const app = express();
@@ -36,6 +37,8 @@ const DEFAULT_STORE = {
   items: [],
   messages: [],
   claims: [],
+  feedbacks: [],
+  queries: [],
 };
 
 function ensureStore() {
@@ -57,9 +60,11 @@ function readStore() {
       items: Array.isArray(parsed.items) ? parsed.items : [],
       messages: Array.isArray(parsed.messages) ? parsed.messages : [],
       claims: Array.isArray(parsed.claims) ? parsed.claims : [],
+      feedbacks: Array.isArray(parsed.feedbacks) ? parsed.feedbacks : [],
+      queries: Array.isArray(parsed.queries) ? parsed.queries : [],
     };
   } catch {
-    return { users: [], items: [], messages: [], claims: [] };
+    return { users: [], items: [], messages: [], claims: [], feedbacks: [], queries: [] };
   }
 }
 
@@ -330,7 +335,8 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
       collegeName: user.collegeName || "",
       rewardPoints: Number(user.rewardPoints) || 0,
       returnsCount: Number(user.returnsCount) || 0,
-      certificateTarget: 5,
+      badgeTargetPoints: 200,
+      badgeEarned: (Number(user.rewardPoints) || 0) >= 200,
     },
   });
 });
@@ -373,6 +379,263 @@ app.post("/api/auth/change-password", requireAuth, (req, res) => {
   return res.json({
     success: true,
     message: "Password updated successfully.",
+  });
+});
+
+// ===============================
+// Forgot Password (Email Verification Code -> Verify -> Reset Password)
+// ===============================
+const passwordResetStore = new Map();
+
+function hashResetOtp(email, code) {
+  return crypto
+    .createHmac("sha256", TOKEN_SECRET)
+    .update(`${String(email).toLowerCase()}:${String(code)}`)
+    .digest("hex");
+}
+
+function timingSafeHexEqual(a, b) {
+  const bufA = Buffer.from(String(a || ""), "utf8");
+  const bufB = Buffer.from(String(b || ""), "utf8");
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+async function sendPasswordResetEmail(toEmail, userName, code) {
+  const safeName = String(userName || "Student").replace(/[<>&"]/g, "");
+  const subject = "CampusRecovery Password Reset Verification Code";
+  const textBody = `Hello ${userName || "Student"},\n\nYour CampusRecovery password reset verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not request a password reset, please ignore this email.\n`;
+  const htmlBody = `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px;">
+        <h2 style="margin: 0 0 8px; color: #0F172A;">CampusRecovery Password Reset</h2>
+        <p style="color: #475569; font-size: 14px;">Hello ${safeName},</p>
+        <p style="color: #475569; font-size: 14px;">Use the verification code below to reset your password. This code expires in <strong>10 minutes</strong>.</p>
+        <div style="margin: 20px 0; padding: 14px 20px; background: #F1F5F9; border-radius: 8px; font-size: 28px; font-weight: 700; letter-spacing: 6px; text-align: center; color: #1E40AF;">
+          ${code}
+        </div>
+        <p style="color: #64748B; font-size: 12px;">If you did not request this, you can safely ignore this email.</p>
+      </div>
+    `;
+
+  // 1. Optional Resend HTTPS API (easiest single-key delivery)
+  const resendKey = String(process.env.RESEND_API_KEY || "").trim();
+  if (resendKey) {
+    const resendFrom = String(
+      process.env.RESEND_FROM || process.env.SMTP_FROM || "CampusRecovery <onboarding@resend.dev>"
+    ).trim();
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: resendFrom,
+        to: [toEmail],
+        subject,
+        text: textBody,
+        html: htmlBody,
+      }),
+    });
+    if (!r.ok) {
+      const errText = await r.text();
+      throw new Error(`Resend API error (${r.status}): ${errText}`);
+    }
+    return { sentViaEmail: true, provider: "resend" };
+  }
+
+  // 2. Gmail App Password or Custom SMTP via Nodemailer
+  const host = String(process.env.SMTP_HOST || "").trim();
+  const user = String(process.env.GMAIL_USER || process.env.SMTP_USER || "").trim();
+  const rawPass = String(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || "").trim();
+  const pass = /@gmail\.com$|@googlemail\.com$/i.test(user) || !host ? rawPass.replace(/\s+/g, "") : rawPass;
+  const port = Number(process.env.SMTP_PORT || 587);
+  const from = String(process.env.SMTP_FROM || user || "no-reply@campusrecovery.edu").trim();
+
+  if (!user || !pass) {
+    return { sentViaEmail: false };
+  }
+
+  const isGmail = !host && /@gmail\.com$|@googlemail\.com$/i.test(user);
+  if (!host && !isGmail) {
+    return { sentViaEmail: false };
+  }
+
+  const transporter = nodemailer.createTransport(
+    isGmail
+      ? { service: "gmail", auth: { user, pass } }
+      : { host, port, secure: port === 465, auth: { user, pass } }
+  );
+
+  await transporter.sendMail({
+    from: `"CampusRecovery Security" <${from}>`,
+    to: toEmail,
+    subject,
+    text: textBody,
+    html: htmlBody,
+  });
+
+  return { sentViaEmail: true, provider: isGmail ? "gmail" : "smtp" };
+}
+
+app.post("/api/auth/forgot-password/request", async (req, res) => {
+  const cleanEmail = String((req.body || {}).email || "").trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid College Email address.",
+    });
+  }
+
+  const store = readStore();
+  const user = store.users.find((u) => u.email === cleanEmail);
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: "No account found with that College Email address.",
+    });
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  passwordResetStore.set(cleanEmail, {
+    codeHash: hashResetOtp(cleanEmail, code),
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    attemptsLeft: 5,
+    resetToken: "",
+    resetExpiresAt: 0,
+  });
+
+  try {
+    const emailResult = await sendPasswordResetEmail(cleanEmail, user.name, code);
+    if (emailResult.sentViaEmail) {
+      return res.json({
+        success: true,
+        deliveryMode: "email",
+        message: "Verification code sent directly to your email inbox. Please check your Primary or Spam folder.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      deliveryMode: "preview",
+      previewCode: code,
+      message:
+        "Real Gmail/Email delivery ke liye Settings > Secrets me GMAIL_USER aur GMAIL_APP_PASSWORD (ya RESEND_API_KEY) add karein. Abhi testing ke liye upar Preview Code use kar sakte hain.",
+    });
+  } catch (err) {
+    console.error("Password reset email error:", err && err.message ? err.message : err);
+    return res.status(502).json({
+      success: false,
+      message: "Email delivery failed. Please verify GMAIL_APP_PASSWORD / SMTP / RESEND_API_KEY credentials in Settings > Secrets.",
+    });
+  }
+});
+
+app.post("/api/auth/forgot-password/verify", (req, res) => {
+  const cleanEmail = String((req.body || {}).email || "").trim().toLowerCase();
+  const cleanCode = String((req.body || {}).code || "").trim();
+
+  if (!cleanEmail || !cleanCode) {
+    return res.status(400).json({
+      success: false,
+      message: "College Email and 6-digit verification code are required.",
+    });
+  }
+
+  const record = passwordResetStore.get(cleanEmail);
+  if (!record || !record.codeHash || Date.now() > record.expiresAt) {
+    if (record && Date.now() > record.expiresAt) passwordResetStore.delete(cleanEmail);
+    return res.status(400).json({
+      success: false,
+      message: "Verification code expired or not requested. Please request a new code.",
+    });
+  }
+
+  if (record.attemptsLeft <= 0) {
+    passwordResetStore.delete(cleanEmail);
+    return res.status(429).json({
+      success: false,
+      message: "Too many invalid attempts. Please request a new verification code.",
+    });
+  }
+
+  const submittedHash = hashResetOtp(cleanEmail, cleanCode);
+  if (!timingSafeHexEqual(submittedHash, record.codeHash)) {
+    record.attemptsLeft -= 1;
+    if (record.attemptsLeft <= 0) {
+      passwordResetStore.delete(cleanEmail);
+      return res.status(429).json({
+        success: false,
+        message: "Too many invalid attempts. Please request a new verification code.",
+      });
+    }
+    return res.status(400).json({
+      success: false,
+      message: `Invalid verification code. ${record.attemptsLeft} attempt(s) remaining.`,
+    });
+  }
+
+  const resetToken = crypto.randomBytes(24).toString("hex");
+  record.codeHash = "";
+  record.resetToken = resetToken;
+  record.resetExpiresAt = Date.now() + 10 * 60 * 1000;
+
+  return res.json({
+    success: true,
+    resetToken,
+    message: "Code verified! You can now set your new password.",
+  });
+});
+
+app.post("/api/auth/forgot-password/reset", (req, res) => {
+  const cleanEmail = String((req.body || {}).email || "").trim().toLowerCase();
+  const cleanToken = String((req.body || {}).resetToken || "").trim();
+  const nextPw = String((req.body || {}).newPassword || "");
+
+  if (!cleanEmail || !cleanToken || !nextPw) {
+    return res.status(400).json({
+      success: false,
+      message: "Email, verification session, and new password are required.",
+    });
+  }
+
+  if (!/[^A-Za-z0-9\s]/.test(nextPw)) {
+    return res.status(400).json({
+      success: false,
+      message: "New password must include at least one special character (e.g. @, #, $, !, %, &).",
+    });
+  }
+
+  const record = passwordResetStore.get(cleanEmail);
+  if (
+    !record ||
+    !record.resetToken ||
+    Date.now() > record.resetExpiresAt ||
+    !timingSafeHexEqual(cleanToken, record.resetToken)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Verification session expired or invalid. Please verify your email code again.",
+    });
+  }
+
+  const store = readStore();
+  const user = store.users.find((u) => u.email === cleanEmail);
+  if (!user) {
+    passwordResetStore.delete(cleanEmail);
+    return res.status(404).json({
+      success: false,
+      message: "Account not found.",
+    });
+  }
+
+  user.passwordHash = hashPassword(nextPw);
+  writeStore(store);
+  passwordResetStore.delete(cleanEmail);
+
+  return res.json({
+    success: true,
+    message: "Password reset successfully! You can now sign in with your new password.",
   });
 });
 
@@ -525,6 +788,7 @@ function sanitizeItemForViewer(item, viewerUid) {
     out.handoverToken = item.handoverToken || "";
     out.privateDetails = item.privateDetails || "";
     out.cashDeclaration = item.cashDeclaration || null;
+    out.feedbackSubmitted = Boolean(item.feedbackSubmitted);
   }
 
   return out;
@@ -807,14 +1071,30 @@ app.patch("/api/items/:id/status", requireAuth, (req, res) => {
   const wasReturned = item.status === "RETURNED";
   item.status = status;
 
+  let pointsAwarded = 0;
   if (status === "RETURNED" && !wasReturned) {
-    // Award Good Samaritan +10 points to the found-item reporter (idempotent)
-    if (item.type === "FOUND" && item.reporterId && !item.rewardAwarded) {
-      const finder = store.users.find((u) => u.id === item.reporterId);
-      if (finder) {
-        finder.rewardPoints = (Number(finder.rewardPoints) || 0) + 10;
-        finder.returnsCount = (Number(finder.returnsCount) || 0) + 1;
-        item.rewardAwarded = true;
+    // Award Good Samaritan +5 points to the finder (either FOUND reporter or Verified lead claimant on a LOST item)
+    if (!item.rewardAwarded) {
+      let finderId = "";
+      if (item.type === "FOUND" && item.reporterId) {
+        finderId = item.reporterId;
+      } else if (item.type === "LOST") {
+        const verifiedLead = store.claims.find(
+          (c) => String(c.itemId) === String(item.id) && c.status === "Verified" && c.claimantId && c.claimantId !== item.reporterId
+        );
+        if (verifiedLead) {
+          finderId = verifiedLead.claimantId;
+        }
+      }
+
+      if (finderId) {
+        const finder = store.users.find((u) => u.id === finderId);
+        if (finder) {
+          finder.rewardPoints = (Number(finder.rewardPoints) || 0) + 5;
+          finder.returnsCount = (Number(finder.returnsCount) || 0) + 1;
+          item.rewardAwarded = true;
+          pointsAwarded = 5;
+        }
       }
     }
 
@@ -832,7 +1112,7 @@ app.patch("/api/items/:id/status", requireAuth, (req, res) => {
     }
   }
   writeStore(store);
-  res.json({ success: true, data: sanitizeItemForViewer(item, req.user.uid) });
+  res.json({ success: true, pointsAwarded, data: sanitizeItemForViewer(item, req.user.uid) });
 });
 
 app.post("/api/items/:id/notes", requireAuth, (req, res) => {
@@ -1003,7 +1283,9 @@ app.get("/api/my-reports", requireAuth, (req, res) => {
     rewards: {
       points: Number(user.rewardPoints) || 0,
       returnsCount: Number(user.returnsCount) || 0,
-      certificateTarget: 5,
+      pointsPerReturn: 5,
+      badgeTargetPoints: 200,
+      badgeEarned: (Number(user.rewardPoints) || 0) >= 200,
     },
     topFinders,
   });
@@ -1143,8 +1425,246 @@ app.get("/api/stats", (req, res) => {
       returnedCount,
       claimsCount,
       messagesCount,
+      feedbackCount: store.feedbacks.length,
+      queriesCount: store.queries.length,
     },
   });
+});
+
+// ===============================
+// Recovery Feedback & Campus Queries
+// ===============================
+function formatSafeAuthorLabel(user, fallbackLabel) {
+  if (!user) return fallbackLabel || "Campus Student";
+  const first = String(user.firstName || user.name || "Student").trim().split(/\s+/)[0];
+  const dept = String(user.department || "").trim();
+  return dept ? `${first} · ${dept}` : first;
+}
+
+app.get("/api/feedback", (req, res) => {
+  const store = readStore();
+  const auth = getOptionalAuthUser(req);
+  const uid = auth ? auth.uid : null;
+  const feedbacks = store.feedbacks.slice(0, 50).map((f) => ({
+    id: f.id,
+    itemId: f.itemId || "",
+    itemName: f.itemName || "Campus Recovery",
+    rating: Number(f.rating) || 5,
+    comment: f.comment,
+    authorLabel: f.authorLabel || "Verified Student",
+    isMine: Boolean(uid && f.userId && f.userId === uid),
+    createdAt: f.createdAt,
+  }));
+  res.json({ success: true, feedbacks });
+});
+
+app.post("/api/feedback", requireAuth, (req, res) => {
+  const { itemId, itemName, rating, comment } = req.body || {};
+  const cleanRating = Math.round(Number(rating));
+  const cleanComment = String(comment || "").trim();
+
+  if (!Number.isFinite(cleanRating) || cleanRating < 1 || cleanRating > 5) {
+    return res.status(400).json({
+      success: false,
+      message: "Please select a star rating from 1 to 5.",
+    });
+  }
+  if (cleanComment.length < 3 || cleanComment.length > 500) {
+    return res.status(400).json({
+      success: false,
+      message: "Please write your feedback (3 to 500 characters).",
+    });
+  }
+
+  const store = readStore();
+  const user = store.users.find((u) => u.id === req.user.uid);
+  let resolvedItemName = String(itemName || "").trim().slice(0, 120) || "Campus Recovery Experience";
+  const cleanItemId = String(itemId || "").trim();
+
+  if (cleanItemId) {
+    const item = store.items.find((i) => String(i.id) === cleanItemId);
+    if (item) {
+      resolvedItemName = item.itemName || resolvedItemName;
+      if (item.reporterId === req.user.uid) {
+        item.feedbackSubmitted = true;
+      }
+    }
+  }
+
+  const entry = {
+    id: `fb_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    userId: req.user.uid,
+    authorLabel: formatSafeAuthorLabel(user, "Verified Student"),
+    itemId: cleanItemId,
+    itemName: resolvedItemName,
+    rating: cleanRating,
+    comment: cleanComment,
+    createdAt: new Date().toISOString(),
+  };
+
+  store.feedbacks.unshift(entry);
+  if (store.feedbacks.length > 200) {
+    store.feedbacks = store.feedbacks.slice(0, 200);
+  }
+  writeStore(store);
+
+  return res.status(201).json({
+    success: true,
+    message: "Thank you! Your recovery feedback has been saved.",
+    feedback: {
+      id: entry.id,
+      itemId: entry.itemId,
+      itemName: entry.itemName,
+      rating: entry.rating,
+      comment: entry.comment,
+      authorLabel: entry.authorLabel,
+      isMine: true,
+      createdAt: entry.createdAt,
+    },
+  });
+});
+
+app.get("/api/queries", (req, res) => {
+  const store = readStore();
+  const auth = getOptionalAuthUser(req);
+  const uid = auth ? auth.uid : null;
+  const queries = store.queries.slice(0, 60).map((q) => ({
+    id: q.id,
+    subject: q.subject,
+    category: q.category || "General Query",
+    location: q.location || "Campus",
+    question: q.question,
+    status: q.status || "Open",
+    authorLabel: q.authorLabel || "Campus Student",
+    replies: Array.isArray(q.replies) ? q.replies : [],
+    isMine: Boolean(uid && q.userId && q.userId === uid),
+    createdAt: q.createdAt,
+  }));
+  res.json({ success: true, queries });
+});
+
+app.post("/api/queries", (req, res) => {
+  const { subject, category, location, question, studentName } = req.body || {};
+  const cleanSubject = String(subject || "").trim();
+  const cleanQuestion = String(question || "").trim();
+  const cleanCategory = String(category || "General Query").trim().slice(0, 40);
+  const cleanLocation = String(location || "Campus").trim().slice(0, 40);
+
+  if (cleanSubject.length < 3 || cleanSubject.length > 120) {
+    return res.status(400).json({
+      success: false,
+      message: "Query subject must be between 3 and 120 characters.",
+    });
+  }
+  if (cleanQuestion.length < 5 || cleanQuestion.length > 600) {
+    return res.status(400).json({
+      success: false,
+      message: "Please write your query details (5 to 600 characters).",
+    });
+  }
+
+  const auth = getOptionalAuthUser(req);
+  const store = readStore();
+  const user = auth ? store.users.find((u) => u.id === auth.uid) : null;
+  const guestFirst = String(studentName || "").trim().split(/\s+/)[0].slice(0, 30);
+  const authorLabel = user
+    ? formatSafeAuthorLabel(user, "Signed-in Student")
+    : guestFirst
+      ? `${guestFirst} · Visitor`
+      : "Campus Visitor";
+
+  const entry = {
+    id: `qry_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    queryCode: `QRY-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
+    userId: user ? user.id : "",
+    authorLabel,
+    subject: cleanSubject,
+    category: cleanCategory,
+    location: cleanLocation,
+    question: cleanQuestion,
+    status: "Open",
+    replies: [],
+    createdAt: new Date().toISOString(),
+  };
+
+  store.queries.unshift(entry);
+  if (store.queries.length > 200) {
+    store.queries = store.queries.slice(0, 200);
+  }
+  writeStore(store);
+
+  return res.status(201).json({
+    success: true,
+    message: "Your query has been posted to the Campus Query Desk.",
+    query: {
+      id: entry.id,
+      subject: entry.subject,
+      category: entry.category,
+      location: entry.location,
+      question: entry.question,
+      status: entry.status,
+      authorLabel: entry.authorLabel,
+      replies: [],
+      isMine: Boolean(user),
+      createdAt: entry.createdAt,
+    },
+  });
+});
+
+app.post("/api/queries/:id/reply", requireAuth, (req, res) => {
+  const { id } = req.params;
+  const text = String((req.body && req.body.text) || "").trim();
+  if (text.length < 2 || text.length > 400) {
+    return res.status(400).json({
+      success: false,
+      message: "Reply must be between 2 and 400 characters.",
+    });
+  }
+
+  const store = readStore();
+  const q = store.queries.find((item) => String(item.id) === String(id));
+  if (!q) {
+    return res.status(404).json({ success: false, message: "Query not found." });
+  }
+
+  const user = store.users.find((u) => u.id === req.user.uid);
+  if (!Array.isArray(q.replies)) q.replies = [];
+  const replyEntry = {
+    id: `qr_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    authorLabel: formatSafeAuthorLabel(user, "Campus Member"),
+    text,
+    createdAt: new Date().toISOString(),
+  };
+  q.replies.push(replyEntry);
+  if (q.status === "Open") {
+    q.status = "Answered";
+  }
+  writeStore(store);
+
+  return res.status(201).json({
+    success: true,
+    reply: replyEntry,
+    status: q.status,
+  });
+});
+
+app.patch("/api/queries/:id/status", requireAuth, (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body || {};
+  if (!["Open", "Answered", "Resolved"].includes(status)) {
+    return res.status(400).json({ success: false, message: "Invalid query status." });
+  }
+  const store = readStore();
+  const q = store.queries.find((item) => String(item.id) === String(id));
+  if (!q) {
+    return res.status(404).json({ success: false, message: "Query not found." });
+  }
+  if (q.userId && q.userId !== req.user.uid) {
+    return res.status(403).json({ success: false, message: "Only the query author can update its status." });
+  }
+  q.status = status;
+  writeStore(store);
+  return res.json({ success: true, status: q.status });
 });
 
 // ===============================
@@ -1152,7 +1672,13 @@ app.get("/api/stats", (req, res) => {
 // ===============================
 function getGeminiApiKey() {
   const raw = String(process.env.GEMINI_API_KEY || "").trim().replace(/^["']|["']$/g, "");
-  if (!raw || raw === "your_gemini_api_key_here") return "";
+  if (
+    !raw ||
+    raw === "your_gemini_api_key_here" ||
+    raw === "MY_GEMINI_API_KEY"
+  ) {
+    return "";
+  }
   return raw;
 }
 
@@ -1188,22 +1714,23 @@ Your job is to explain clearly how beginners can use every part of this app, and
 Reply in the same language or style the user writes in (English, Hindi, or Hinglish) using short, clear, easy-to-follow steps.
 
 App Knowledge (CampusRecovery):
-1. Intro & Help Page (index.html): Explains how the portal works, Security Office pickup hours (Library & Student Commons Desk, Mon–Sat 08:30–18:00), and gives access to Sign In / Create Account and this AI Assistant. Note: Dashboard is kept private until the student signs in.
+1. Intro & Help Page (index.html): Explains how the portal works, Security Office pickup hours (Library & Student Commons Desk, Mon–Sat 08:30–18:00), and gives access to Sign In / Create Account, Light/Dark theme toggle, and this AI Assistant. Note: Dashboard is kept private until the student signs in.
 2. Sign In / Create Account (login.html):
    - Toggle between "Sign In" and "Create Account" using the tabs at the bottom of the form.
-   - Registration asks for: First Name, Middle Name (optional), Last Name, College Name, Country, State, City, Roll No. in College, PRN No., Mobile No., Department (required), Academic Year (optional), College Email, Password, and Confirm Password.
-   - Password rule: Can be any number of words, letters, or numbers, and MUST include at least 1 special character (e.g., @, #, $, !, %, &).
+   - Registration asks for: First Name, Middle Name (optional), Last Name, College Name, Country, State, City, Roll No. in College, PRN No., Mobile No., Department (required), Academic Year (optional), College Email, and Password (or optional "Default Password: 1234" toggle for quick onboarding, changeable anytime from Dashboard).
+   - Custom password rule: Can be any number of words, letters, or numbers, and MUST include at least 1 special character (e.g., @, #, $, !, %, &).
    - Sign In accepts College Email, PRN No., or Roll No. along with Password.
 3. Privacy Guarantee:
    - Your personal profile (name, PRN, Roll No., mobile, email, city) stays completely hidden from other students on the Dashboard and message board.
 4. Campus Dashboard (dashboard.html):
-   - Has a collapsible Menu Bar button ("Menu") to navigate between Dashboard, Lost Item, Found Item, Lost & Found Directory, and Website Intro Page.
+   - Collapsible sidebar navigation between Dashboard, Lost Item, Found Item, Browse Directory, and My Reports & Claims, plus topbar Change Password, Dark/Light Theme toggle, Notification Bell, and Sign Out.
    - Broadcast Board: Post an anonymous Lost Query, Found Alert, or Campus Notice that goes to every signed-in student's dashboard. Students can click "Helpful / Seen" on messages.
-   - Potential Category Match Banner: Alerts you automatically when active Lost queries match active Found items in the same category.
-5. Separate Lost & Found Workflows:
-   - Lost Item Page (lost.html): Report something you lost, set Priority (Normal or Urgent), add an optional Reward/Appreciation note, upload an optional photo, and click "AI Auto-Categorize & Score" to auto-pick Category, Priority, and check description clarity.
-   - Found Item Page (found.html): Log an item you found, choose Current Custody Location (e.g., Security Office, Library Desk), and use AI Auto-Categorize & Score.
-   - Directory (search.html): View Lost Queries, Found Reports, and Returned items separately; filter by keyword/category/location; submit Ownership Claims on found items; post anonymous Community Tips; or Copy Alert text.
+   - Possible Matches, Claim Tracker & Admin Q&A links, Good Samaritan Rewards (+5 pts per verified return toward the 200-point Good Samaritan Badge), and Top Campus Finders Leaderboard.
+5. Separate Lost & Found Workflows & My Reports:
+   - Lost Item Page (lost.html): Report something you lost (including Electronics), hide sensitive public details, set Priority (Normal or Urgent), add an optional Reward/Appreciation note, upload an optional photo, and click "AI Auto-Categorize & Score" to auto-pick Category, Priority, and check description clarity.
+   - Found Item Page (found.html): Log an item you found, choose Current Custody Location (e.g., Security Office, Library Desk, With Finder), add Admin-Only private verification details & Cash/Valuables Accountability Declaration, and use AI Auto-Categorize & Score.
+   - Directory (search.html): Filter Lost/Found items by keyword, category, location, date range, and sort order; submit Ownership Claims ("This is mine") on found items; post anonymous Community Tips; or Copy Alert text.
+   - My Reports & Claims (my-reports.html): Edit or delete reports, copy handover tokens, inspect possible matches, and chat with claimants/finders in private Claim Verification Q&A before marking items Returned.
 
 Keep answers practical, encouraging for first-time users, and concise.`;
 
@@ -1214,7 +1741,7 @@ function formatGeminiError(err, fallbackMsg) {
       status: 400,
       isConfigIssue: true,
       message:
-        "Gemini API key is not valid or not configured yet. Please add a valid Gemini API key (AIza...) in Settings > Secrets as GEMINI_API_KEY.",
+        "Gemini API key is not valid or not configured yet. In Settings > Secrets, replace or remove any placeholder GEMINI_API_KEY and set a valid Gemini API key (AIza...).",
     };
   }
   if (raw.includes("PERMISSION_DENIED") || err?.status === 403) {
@@ -1245,12 +1772,121 @@ function formatGeminiError(err, fallbackMsg) {
   };
 }
 
+function extractGeminiText(response) {
+  if (!response) return "";
+  try {
+    const direct = String(response.text || "").trim();
+    if (direct) return direct;
+  } catch {
+    // response.text getter may throw on unusual candidates; inspect candidates directly
+  }
+  const candidates = Array.isArray(response.candidates) ? response.candidates : [];
+  for (const cand of candidates) {
+    const parts = cand?.content?.parts;
+    if (!Array.isArray(parts)) continue;
+    const text = parts
+      .filter((p) => p && !p.thought && typeof p.text === "string" && p.text.trim())
+      .map((p) => p.text.trim())
+      .join("\n")
+      .trim();
+    if (text) return text;
+  }
+  return "";
+}
+
+function sanitizeHistoryForGemini(history) {
+  if (!Array.isArray(history)) return [];
+  const raw = history
+    .slice(-10)
+    .filter((m) => m && (m.role === "user" || m.role === "model") && typeof m.text === "string" && m.text.trim())
+    .map((m) => ({
+      role: m.role,
+      text: m.text.trim().slice(0, 1500),
+    }));
+
+  // Drop leading model turns so conversation always starts with a user turn
+  while (raw.length > 0 && raw[0].role === "model") {
+    raw.shift();
+  }
+
+  // Merge consecutive turns of the same role so roles strictly alternate
+  const alternating = [];
+  for (const item of raw) {
+    const prev = alternating[alternating.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.text = `${prev.text}\n\n${item.text}`.slice(0, 2000);
+    } else {
+      alternating.push({ role: item.role, text: item.text });
+    }
+  }
+
+  // Ensure the next appended turn (role: "user") alternates cleanly
+  if (alternating.length > 0 && alternating[alternating.length - 1].role === "user") {
+    alternating.pop();
+  }
+
+  return alternating.map((m) => ({
+    role: m.role,
+    parts: [{ text: m.text }],
+  }));
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`${label || "Request"} timed out after ${ms}ms`);
+      err.status = 504;
+      err.isTimeout = true;
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+}
+
+function isKeyOrAuthError(err) {
+  const msg = String(err?.message || "");
+  return (
+    msg.includes("API_KEY_INVALID") ||
+    msg.includes("API key not valid") ||
+    msg.includes("PERMISSION_DENIED") ||
+    err?.status === 400 ||
+    err?.status === 403
+  );
+}
+
+async function callAssistantModel(ai, model, contents, config, timeoutMs = 11000) {
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await withTimeout(
+        ai.models.generateContent({ model, contents, config }),
+        timeoutMs,
+        model
+      );
+    } catch (err) {
+      lastErr = err;
+      if (isKeyOrAuthError(err)) throw err;
+      const msg = String(err?.message || "");
+      const isTransient = err?.status === 503 || msg.includes("UNAVAILABLE");
+      if (!isTransient || attempt === 1) throw err;
+      await sleep(300);
+    }
+  }
+  throw lastErr;
+}
+
 app.post("/api/ai/assistant", async (req, res) => {
   const ai = getStandardAi();
   if (!ai) {
     return res.status(503).json({
       success: false,
-      message: "Gemini API key is not configured on the server. Please set GEMINI_API_KEY in Settings > Secrets.",
+      message:
+        "Gemini API key is not configured on the server (or still set to a placeholder). In Settings > Secrets, remove any placeholder GEMINI_API_KEY or set a valid Gemini API key (AIza...).",
     });
   }
 
@@ -1263,37 +1899,71 @@ app.post("/api/ai/assistant", async (req, res) => {
     });
   }
 
-  const safeHistory = Array.isArray(history)
-    ? history
-        .slice(-8)
-        .filter((m) => m && (m.role === "user" || m.role === "model") && typeof m.text === "string" && m.text.trim())
-        .map((m) => ({
-          role: m.role,
-          parts: [{ text: m.text.trim().slice(0, 1500) }],
-        }))
-    : [];
-
+  const safeHistory = sanitizeHistoryForGemini(history);
   const pageContext = page ? `[User is currently viewing page: ${String(page).slice(0, 40)}]\n` : "";
   const contents = [
     ...safeHistory,
     { role: "user", parts: [{ text: `${pageContext}${cleanMessage}` }] },
   ];
 
-  const config = {
-    systemInstruction: APP_GUIDE_SYSTEM_INSTRUCTION,
+  const wantSearch = useSearch === true;
+
+  const generateWithFallback = async (enableSearch) => {
+    const hydrogenConfig = {
+      systemInstruction: APP_GUIDE_SYSTEM_INSTRUCTION,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      ...(enableSearch ? { tools: [{ googleSearch: {} }] } : {}),
+    };
+    const liteConfig = {
+      systemInstruction: APP_GUIDE_SYSTEM_INSTRUCTION,
+      ...(enableSearch ? { tools: [{ googleSearch: {} }] } : {}),
+    };
+
+    try {
+      const resp1 = await callAssistantModel(ai, "gemini-4-hydrogen", contents, hydrogenConfig, 11000);
+      const text1 = extractGeminiText(resp1);
+      if (text1) {
+        return { response: resp1, reply: text1 };
+      }
+      console.warn("[AI Assistant] gemini-4-hydrogen returned empty text, falling back to gemini-3.5-flash-lite.");
+    } catch (err) {
+      if (isKeyOrAuthError(err)) throw err;
+      // If search quota itself failed on hydrogen, immediately try lite only if not 429 or let outer search fallback handle it
+      if (enableSearch && (err?.status === 429 || String(err?.message || "").includes("RESOURCE_EXHAUSTED"))) {
+        throw err;
+      }
+      console.warn("[AI Assistant] gemini-4-hydrogen failed, falling back to gemini-3.5-flash-lite:", err?.message || err);
+    }
+
+    const resp2 = await callAssistantModel(ai, "gemini-3.5-flash-lite", contents, liteConfig, 11000);
+    const text2 = extractGeminiText(resp2);
+    if (!text2) {
+      const emptyErr = new Error("Empty model response");
+      emptyErr.status = 502;
+      emptyErr.isEmpty = true;
+      throw emptyErr;
+    }
+    return { response: resp2, reply: text2 };
   };
-  if (useSearch !== false) {
-    config.tools = [{ googleSearch: {} }];
-  }
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents,
-      config,
-    });
+    let result;
+    let searchFallback = false;
 
-    const reply = (response.text || "").trim();
+    if (wantSearch) {
+      try {
+        result = await generateWithFallback(true);
+      } catch (searchErr) {
+        if (isKeyOrAuthError(searchErr)) throw searchErr;
+        searchFallback = true;
+        console.warn("[AI Assistant] Google Search grounding unavailable, retrying standard Gemini:", searchErr?.message || searchErr);
+        result = await generateWithFallback(false);
+      }
+    } else {
+      result = await generateWithFallback(false);
+    }
+
+    const { response, reply } = result;
     const rawChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     const seenUris = new Set();
     const sources = [];
@@ -1308,8 +1978,9 @@ app.post("/api/ai/assistant", async (req, res) => {
 
     return res.json({
       success: true,
-      reply: reply || "I could not generate a response. Please rephrase your question.",
+      reply,
       sources,
+      searchFallback,
     });
   } catch (err) {
     const formatted = formatGeminiError(err, "Failed to reach Gemini AI Assistant.");
@@ -1351,7 +2022,8 @@ app.post("/api/ai/decide", async (req, res) => {
   if (!decisionsAi) {
     return res.status(503).json({
       success: false,
-      message: "Gemini API key is not configured on the server. Please set GEMINI_API_KEY in Settings > Secrets.",
+      message:
+        "Gemini API key is not configured on the server (or still set to a placeholder). In Settings > Secrets, remove any placeholder GEMINI_API_KEY or set a valid Gemini API key (AIza...).",
     });
   }
 

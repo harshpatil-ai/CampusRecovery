@@ -30,11 +30,16 @@
     }
 
     const res = await fetch(url, Object.assign({}, options, { headers }));
+    const rawText = await res.text();
     let data = {};
-    try {
-      data = await res.json();
-    } catch {
-      data = {};
+    let parsedJson = false;
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+        parsedJson = true;
+      } catch {
+        data = {};
+      }
     }
 
     if (res.status === 401 && !options.skipAuthRedirect) {
@@ -45,6 +50,10 @@
 
     if (!res.ok) {
       throw new Error(data.message || "Request failed");
+    }
+
+    if (!parsedJson && url.indexOf("/api/") === 0) {
+      throw new Error("Server returned an unexpected response. Please try again.");
     }
 
     return data;
@@ -166,232 +175,25 @@
     return "";
   }
 
-  function initAiAssistant() {
-    if (document.getElementById("campusAiLauncher")) return;
-
-    const STORAGE_KEY = "campusAiHistory";
-    let history = [];
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) history = JSON.parse(saved);
-      if (!Array.isArray(history)) history = [];
-    } catch {
-      history = [];
-    }
-
-    if (history.length === 0) {
-      history = [
-        {
-          role: "model",
-          text: "Hi! I am your CampusRecovery AI Assistant. Ask me anything about creating an account, reporting a lost or found item, privacy rules, or web recovery tips (like blocking a lost SIM or ID card).",
-          sources: [],
-        },
-      ];
-    }
-
-    const launcher = document.createElement("button");
-    launcher.type = "button";
-    launcher.id = "campusAiLauncher";
-    launcher.className = "ai-launcher";
-    launcher.setAttribute("aria-expanded", "false");
-    launcher.innerHTML = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z"></path>
-        <path d="M5 18l.9 2.1L8 21l-2.1.9L5 24l-.9-2.1L2 21l2.1-.9L5 18z"></path>
-      </svg>
-      <span>AI Assistant</span>
-    `;
-
-    const drawer = document.createElement("section");
-    drawer.id = "campusAiDrawer";
-    drawer.className = "ai-drawer";
-    drawer.setAttribute("aria-label", "Beginner AI Assistant");
-    drawer.innerHTML = `
-      <div class="ai-drawer-head">
-        <div>
-          <div class="ai-drawer-title">Campus AI Assistant</div>
-          <div class="ai-drawer-sub">Beginner Guide &amp; Google Search Helper</div>
-        </div>
-        <div class="ai-drawer-actions">
-          <button type="button" class="ai-head-btn" id="aiClearBtn" title="Reset chat">Reset</button>
-          <button type="button" class="ai-head-btn" id="aiCloseBtn" aria-label="Close AI Assistant">&times;</button>
-        </div>
-      </div>
-
-      <div class="ai-quick-bar">
-        <button type="button" class="ai-quick-btn" data-ai-prompt="How do I use this app step by step as a beginner?">How to use app?</button>
-        <button type="button" class="ai-quick-btn" data-ai-prompt="How do I create an account and what are the password rules?">Account &amp; Password</button>
-        <button type="button" class="ai-quick-btn" data-ai-prompt="Is my personal profile hidden from other students?">Privacy check</button>
-        <button type="button" class="ai-quick-btn" data-ai-prompt="I lost my mobile phone on campus. What steps should I follow immediately?">Lost phone tips</button>
-      </div>
-
-      <div class="ai-messages" id="aiMessagesFeed" aria-live="polite"></div>
-
-      <div class="ai-drawer-foot">
-        <label class="ai-search-opt">
-          <input type="checkbox" id="aiUseSearchCheck">
-          <span>Use Google Search for live recovery advice</span>
-        </label>
-        <div id="aiDrawerNotice" class="notice-banner" role="status"></div>
-        <form id="aiDrawerForm" class="ai-input-row" novalidate>
-          <input type="text" id="aiPromptInput" class="form-input" placeholder="Ask anything in English or Hinglish..." maxlength="1500">
-          <button type="submit" class="btn btn-primary btn-sm" id="aiSendBtn">Ask</button>
-        </form>
-      </div>
-    `;
-
-    document.body.appendChild(launcher);
-    document.body.appendChild(drawer);
-
-    const feedEl = document.getElementById("aiMessagesFeed");
-    const noticeEl = document.getElementById("aiDrawerNotice");
-    const inputEl = document.getElementById("aiPromptInput");
-    const sendBtn = document.getElementById("aiSendBtn");
-    const useSearchCheck = document.getElementById("aiUseSearchCheck");
-
-    function saveHistory() {
-      try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-16)));
-      } catch {
-        // ignore storage quota errors
-      }
-    }
-
-    function renderMessages() {
-      feedEl.innerHTML = history
-        .map(function (item) {
-          const isUser = item.role === "user";
-          const sources = Array.isArray(item.sources) ? item.sources : [];
-          const sourcesHtml =
-            !isUser && sources.length > 0
-              ? `<div class="ai-sources">
-                   <strong style="color: var(--ink-muted);">Google Search Sources:</strong>
-                   ${sources
-                     .slice(0, 4)
-                     .map(function (s) {
-                       const safe = getSafeUrl(s.uri);
-                       if (!safe) return "";
-                       return `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title || safe)}</a>`;
-                     })
-                     .join("")}
-                 </div>`
-              : "";
-          return `
-            <div class="ai-msg ${isUser ? "ai-msg-user" : "ai-msg-model"}">
-              <div>${escapeHtml(item.text)}</div>
-              ${sourcesHtml}
-            </div>
-          `;
-        })
-        .join("");
-      feedEl.scrollTop = feedEl.scrollHeight;
-    }
-
-    function toggleDrawer(forceOpen) {
-      const open = typeof forceOpen === "boolean" ? forceOpen : !drawer.classList.contains("open");
-      drawer.classList.toggle("open", open);
-      launcher.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) {
-        renderMessages();
-        setTimeout(function () { inputEl.focus(); }, 60);
-      }
-    }
-
-    async function askAssistant(questionText) {
-      const clean = String(questionText || "").trim();
-      if (!clean) return;
-      clearNotice(noticeEl);
-
-      const priorHistory = history.slice(1).map(function (m) {
-        return { role: m.role, text: m.text };
-      });
-      history.push({ role: "user", text: clean, sources: [] });
-      saveHistory();
-      renderMessages();
-
-      inputEl.value = "";
-      sendBtn.disabled = true;
-      sendBtn.textContent = "...";
-
-      try {
-        const res = await apiFetch("/api/ai/assistant", {
-          method: "POST",
-          skipAuthRedirect: true,
-          body: JSON.stringify({
-            message: clean,
-            history: priorHistory,
-            useSearch: useSearchCheck.checked,
-            page: window.location.pathname.split("/").pop() || "index.html",
-          }),
-        });
-        history.push({
-          role: "model",
-          text: res.reply,
-          sources: Array.isArray(res.sources) ? res.sources : [],
-        });
-        saveHistory();
-        renderMessages();
-      } catch (err) {
-        renderNotice(noticeEl, "error", err.message || "Could not reach AI Assistant.");
-      } finally {
-        sendBtn.disabled = false;
-        sendBtn.textContent = "Ask";
-      }
-    }
-
-    launcher.addEventListener("click", function () { toggleDrawer(); });
-    document.getElementById("aiCloseBtn").addEventListener("click", function () { toggleDrawer(false); });
-    document.getElementById("aiClearBtn").addEventListener("click", function () {
-      history = [
-        {
-          role: "model",
-          text: "Chat cleared! Ask me anything about CampusRecovery or recovery help.",
-          sources: [],
-        },
-      ];
-      saveHistory();
-      clearNotice(noticeEl);
-      renderMessages();
-    });
-
-    drawer.querySelectorAll("[data-ai-prompt]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        askAssistant(btn.getAttribute("data-ai-prompt"));
-      });
-    });
-
-    document.getElementById("aiDrawerForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      askAssistant(inputEl.value);
-    });
-
-    window.CampusPortal.openAssistant = function (prefillPrompt) {
-      toggleDrawer(true);
-      if (prefillPrompt) {
-        askAssistant(prefillPrompt);
-      }
-    };
-  }
-
   const THEME_KEY = "campusTheme";
 
   function getSavedTheme() {
     try {
-      return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+      return localStorage.getItem(THEME_KEY) === "light" ? "light" : "velvet";
     } catch {
-      return "light";
+      return "velvet";
     }
   }
 
   function themeIconSvg(theme) {
-    if (theme === "dark") {
-      return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+    if (theme === "velvet") {
+      return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
     }
-    return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+    return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
   }
 
   function applyTheme(theme) {
-    const next = theme === "dark" ? "dark" : "light";
+    const next = theme === "light" ? "light" : "velvet";
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem(THEME_KEY, next);
@@ -399,15 +201,21 @@
       // ignore storage errors
     }
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
-      btn.innerHTML = themeIconSvg(next);
-      btn.setAttribute("aria-label", next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
-      btn.setAttribute("title", next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
+      const icon = themeIconSvg(next);
+      if (btn.classList.contains("auth-theme-btn")) {
+        btn.innerHTML = icon;
+      } else {
+        const nextLabel = next === "velvet" ? "Light" : "Velvet";
+        btn.innerHTML = `${icon}<span>${nextLabel}</span>`;
+      }
+      btn.setAttribute("aria-label", next === "velvet" ? "Switch to Light Design" : "Switch to Velvet Design");
+      btn.setAttribute("title", next === "velvet" ? "Switch to Light Design" : "Switch to Velvet Design");
     });
   }
 
   function toggleTheme() {
-    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-    applyTheme(current === "dark" ? "light" : "dark");
+    const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "velvet";
+    applyTheme(current === "light" ? "velvet" : "light");
   }
 
   function initTheme() {
@@ -434,7 +242,6 @@
     initTheme();
     initAuroraBackdrop();
     initMobileNav();
-    initAiAssistant();
     initScrollReveal();
   });
 
@@ -507,6 +314,62 @@
     });
   }
 
+  function generateQrSvg(code, size) {
+    const dim = Number(size) || 124;
+    const text = String(code || "CAMPUSRECOVERY");
+    const n = 21;
+    let seed = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      seed ^= text.charCodeAt(i);
+      seed = Math.imul(seed, 16777619);
+    }
+
+    const cells = Array.from({ length: n }, function () {
+      return new Array(n).fill(false);
+    });
+
+    function markFinder(ox, oy) {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          const border = r === 0 || r === 6 || c === 0 || c === 6;
+          const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          cells[oy + r][ox + c] = border || inner;
+        }
+      }
+    }
+    markFinder(0, 0);
+    markFinder(n - 7, 0);
+    markFinder(0, n - 7);
+
+    function inFinderZone(r, c) {
+      return (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8);
+    }
+
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (inFinderZone(r, c)) continue;
+        if (r === 6 || c === 6) {
+          cells[r][c] = (r + c) % 2 === 0;
+          continue;
+        }
+        seed ^= seed << 13;
+        seed ^= seed >>> 17;
+        seed ^= seed << 5;
+        cells[r][c] = (seed & 1) === 1;
+      }
+    }
+
+    let rects = "";
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (cells[r][c]) {
+          rects += `<rect x="${c + 1}" y="${r + 1}" width="1" height="1" rx="0.16"></rect>`;
+        }
+      }
+    }
+    return `<svg viewBox="0 0 ${n + 2} ${n + 2}" width="${dim}" height="${dim}" role="img" aria-label="Verification QR code for ${escapeHtml(text)}" style="display:block;background:#FFFFFF;border-radius:10px;"><g fill="#0F172A">${rects}</g></svg>`;
+  }
+
   window.CampusPortal = {
     getToken,
     setToken,
@@ -516,10 +379,10 @@
     fetchMyProfile,
     bindDropZone,
     toggleTheme,
+    generateQrSvg,
     renderNotice,
     clearNotice,
     escapeHtml,
     formatTimeAgo,
-    openAssistant: function () {},
   };
 })();

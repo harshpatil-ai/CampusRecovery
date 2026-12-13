@@ -17,10 +17,151 @@
       "year": "Second Year",
       "email": "harshpatil5787@gmail.com",
       "passwordHash": "62f95b39bfe31110c0b8aafbe028cf2f:279931ccf28ade306e61000dd069e00dd714f19230f171190757f3e21721063ad12c29f814e98cdada191512b758f49bd62fe1813d236e4427962b34abc4b2fd",
-      "createdAt": "2026-12-10T06:39:19.065Z"
+      "createdAt": "2026-12-10T06:39:19.065Z",
+      "rewardPoints": 5,
+      "returnsCount": 1
     }
   ],
-  "items": [],
-  "messages": [],
-  "claims": []
+  "items": [
+    {
+      "id": "found_1797167010486_1eb4",
+      "type": "FOUND",
+      "reporterId": "usr_1796884758968_2857b9",
+      "itemName": "NoteBook",
+      "category": "Books",
+      "description": "Math NOteBook",
+      "privateDetails": "Math book",
+      "cashDeclaration": {
+        "openedStatus": "No — Kept Sealed",
+        "cashFound": "",
+        "cardsFound": "",
+        "declarationAccepted": true
+      },
+      "location": "Library",
+      "date": "2026-12-13",
+      "contact": "8177837882",
+      "currentLocation": "Library Desk",
+      "handoverToken": "FND-FDFA",
+      "image": "",
+      "status": "RETURNED",
+      "notes": [],
+      "createdAt": "2026-12-13T13:03:30.486Z",
+      "rewardAwarded": true,
+      "feedbackSubmitted": true
+    },
+    {
+      "id": "lost_1797166872346_6554",
+      "type": "LOST",
+      "reporterId": "usr_1796884758968_2857b9",
+      "itemName": "NoteBook",
+      "category": "Books",
+      "description": "Math NoteBook",
+      "hidePublicDetails": true,
+      "location": "Library",
+      "date": "2026-12-13",
+      "contact": "8177837882",
+      "urgency": "Normal",
+      "reward": "Sincerely Thank You",
+      "currentLocation": "Last Seen: Library",
+      "handoverToken": "LST-4005",
+      "image": "",
+      "status": "RETURNED",
+      "notes": [],
+      "createdAt": "2026-12-13T13:01:12.346Z",
+      "feedbackSubmitted": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg_1797167037109_de5e",
+      "tag": "Campus Notice",
+      "isItemNotice": true,
+      "location": "Library",
+      "text": "Returned Notice: NoteBook (Books) has been marked as returned to its owner.",
+      "acks": 0,
+      "createdAt": "2026-12-13T13:03:57.109Z"
+    },
+    {
+      "id": "msg_item_found_1797167010486_1eb4",
+      "tag": "Found Alert",
+      "isItemNotice": true,
+      "itemId": "found_1797167010486_1eb4",
+      "location": "Library",
+      "text": "Found Notice: NoteBook (Books) found at Library (Library Desk) on 2026-12-13 — Math NOteBook",
+      "acks": 0,
+      "createdAt": "2026-12-13T13:03:30.486Z"
+    },
+    {
+      "id": "msg_1797166931146_3f05",
+      "tag": "Campus Notice",
+      "isItemNotice": true,
+      "location": "Library",
+      "text": "Returned Notice: NoteBook (Books) has been marked as returned to its owner.",
+      "acks": 0,
+      "createdAt": "2026-12-13T13:02:11.146Z"
+    },
+    {
+      "id": "msg_item_lost_1797166872346_6554",
+      "tag": "Lost Query",
+      "isItemNotice": true,
+      "itemId": "lost_1797166872346_6554",
+      "location": "Library",
+      "text": "Lost Notice: NoteBook (Books) last seen at Library on 2026-12-13",
+      "acks": 0,
+      "createdAt": "2026-12-13T13:01:12.346Z"
+    },
+    {
+      "id": "msg_1797164672627_9765",
+      "tag": "Campus Notice",
+      "isItemNotice": true,
+      "location": "Library",
+      "text": "Returned Notice: Hostel Key (Keys) has been marked as returned to its owner.",
+      "acks": 13,
+      "createdAt": "2026-12-13T12:24:32.627Z"
+    }
+  ],
+  "claims": [],
+  "feedbacks": [
+    {
+      "id": "fb_1797167045843_0e2c",
+      "userId": "usr_1796884758968_2857b9",
+      "authorLabel": "Harsh · Computer Engineering",
+      "itemId": "found_1797167010486_1eb4",
+      "itemName": "NoteBook",
+      "rating": 5,
+      "comment": "Good",
+      "createdAt": "2026-12-13T13:04:05.843Z"
+    },
+    {
+      "id": "fb_1797166955051_84ef",
+      "userId": "usr_1796884758968_2857b9",
+      "authorLabel": "Harsh · Computer Engineering",
+      "itemId": "lost_1797166872346_6554",
+      "itemName": "NoteBook",
+      "rating": 5,
+      "comment": "Best",
+      "createdAt": "2026-12-13T13:02:35.051Z"
+    },
+    {
+      "id": "fb_1797166940795_bf41",
+      "userId": "usr_1796884758968_2857b9",
+      "authorLabel": "Harsh · Computer Engineering",
+      "itemId": "lost_1797166872346_6554",
+      "itemName": "NoteBook",
+      "rating": 5,
+      "comment": "Best",
+      "createdAt": "2026-12-13T13:02:20.795Z"
+    },
+    {
+      "id": "fb_1797166786575_c970",
+      "userId": "usr_1796884758968_2857b9",
+      "authorLabel": "Harsh · Computer Engineering",
+      "itemId": "",
+      "itemName": "General Portal / Desk Experience",
+      "rating": 5,
+      "comment": "Best APK",
+      "createdAt": "2026-12-13T12:59:46.575Z"
+    }
+  ],
+  "queries": []
 }

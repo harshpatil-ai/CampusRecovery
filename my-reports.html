@@ -132,8 +132,8 @@
         </p>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="lost.html" class="btn btn-secondary btn-sm">+ Report Lost</a>
-        <a href="found.html" class="btn btn-primary btn-sm">+ Report Found</a>
+        <a href="lost.html" class="btn btn-secondary btn-sm">&#x1F4E6; Report Lost</a>
+        <a href="found.html" class="btn btn-primary btn-sm">&#x1F381; Report Found</a>
       </div>
     </div>
   </section>
@@ -142,10 +142,10 @@
     <div class="container">
       <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
         <div class="segmented-tabs" role="tablist" aria-label="My Reports sections">
-          <button type="button" class="segmented-tab active" data-report-tab="LOST">My Lost Reports</button>
-          <button type="button" class="segmented-tab" data-report-tab="FOUND">My Found Reports</button>
-          <button type="button" class="segmented-tab" data-report-tab="CLAIMS">My Claims Tracker</button>
-          <button type="button" class="segmented-tab" data-report-tab="INCOMING">Claims On My Found Items</button>
+          <button type="button" class="segmented-tab active" data-report-tab="LOST">&#x1F4E6; My Lost Reports</button>
+          <button type="button" class="segmented-tab" data-report-tab="FOUND">&#x1F381; My Found Reports</button>
+          <button type="button" class="segmented-tab" data-report-tab="CLAIMS">&#x1F6E1;&#xFE0F; My Claims Tracker</button>
+          <button type="button" class="segmented-tab" data-report-tab="INCOMING">&#x1F4E5; Claims On My Found Items</button>
         </div>
         <span style="font-size: 13px; color: var(--ink-muted);" id="tabSummaryCount">0 records</span>
       </div>
@@ -269,7 +269,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
           <div id="qaFinderActions" style="display: none; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="verifyClaimBtn">Mark Verified</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="markReturnedFromClaimBtn">Mark Returned (+10 pts)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="markReturnedFromClaimBtn">Mark Returned (+5 pts)</button>
             <button type="button" class="btn btn-secondary btn-sm" id="rejectClaimBtn">Reject</button>
           </div>
           <button type="submit" class="btn btn-primary btn-sm" id="sendQaBtn" style="margin-left: auto;">Send Message</button>
@@ -278,9 +278,100 @@
     </div>
   </div>
 
+  <!-- Official Digital QR Handover Pass Modal -->
+  <div class="modal-backdrop" id="handoverPassModal" role="dialog" aria-modal="true" aria-labelledby="passModalTitle">
+    <div class="modal-panel" style="max-width: 480px;">
+      <div class="modal-header no-print">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Campus Security Clearance</p>
+          <h2 id="passModalTitle" style="font-size: 20px;">Digital QR Handover Pass</h2>
+        </div>
+        <button type="button" class="modal-close" id="closePassBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="handover-pass-card">
+        <div class="handover-pass-top">
+          <div class="handover-qr-frame" id="passQrBox"></div>
+          <div style="flex: 1; min-width: 180px;">
+            <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent-teal); margin-bottom: 4px;">CAMPUSRECOVERY VERIFIED SLIP</div>
+            <h3 id="passItemTitle" style="font-size: 18px; margin-bottom: 4px;">Item</h3>
+            <p id="passTokenLabel" class="tabular-nums" style="font-size: 13px; color: var(--accent); font-weight: 600;"></p>
+          </div>
+        </div>
+
+        <div class="handover-details-grid">
+          <div class="handover-detail-item">
+            <span class="handover-detail-label">Category / Type</span>
+            <strong id="passCategory">&mdash;</strong>
+          </div>
+          <div class="handover-detail-item">
+            <span class="handover-detail-label">Current Status</span>
+            <strong id="passStatus">&mdash;</strong>
+          </div>
+          <div class="handover-detail-item">
+            <span class="handover-detail-label">Custody / Zone</span>
+            <strong id="passLocation">&mdash;</strong>
+          </div>
+          <div class="handover-detail-item">
+            <span class="handover-detail-label">Recorded Date</span>
+            <strong class="tabular-nums" id="passDate">&mdash;</strong>
+          </div>
+        </div>
+      </div>
+
+      <p style="font-size: 12px; color: var(--ink-muted); margin-top: 12px;">
+        Show this Digital QR Handover Pass and your College ID card at the Security Desk during pickup (Mon&ndash;Sat, 08:30&ndash;18:00).
+      </p>
+
+      <div class="no-print" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="copyPassTokenBtn">Copy Code</button>
+        <button type="button" class="btn btn-primary btn-sm" id="printPassBtn">Print / Save Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recovery Feedback Modal (triggers when an object is received / returned) -->
+  <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-panel" style="max-width: 460px;">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom: 4px;">Object Recovery Feedback</p>
+          <h2 id="feedbackModalTitle" style="font-size: 20px;">Share Your Handover Feedback</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeFeedbackBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <p id="feedbackItemLabel" style="font-size: 13.5px; color: var(--ink-secondary); margin-bottom: 14px;"></p>
+
+      <form id="feedbackModalForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
+        <div class="form-group">
+          <label class="form-label">Experience Rating</label>
+          <div class="star-rating-row" id="modalStarRow" role="radiogroup" aria-label="Rating out of 5">
+            <button type="button" class="star-btn active" data-star="1" aria-label="1 star">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="2" aria-label="2 stars">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="3" aria-label="3 stars">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="4" aria-label="4 stars">&#9733;</button>
+            <button type="button" class="star-btn active" data-star="5" aria-label="5 stars">&#9733;</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="feedbackModalComment">Your Feedback</label>
+          <textarea id="feedbackModalComment" class="form-textarea" maxlength="500" placeholder="Example: Got my keys back cleanly from the Library desk with the QR pass!"></textarea>
+        </div>
+
+        <div id="feedbackModalNotice" class="notice-banner" role="status"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="skipFeedbackBtn">Later</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="submitModalFeedbackBtn">Submit Feedback</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>&copy; 2026 College Lost &amp; Found System | Developed by Harsh Patil &amp; Ayush Chavan</span>
       <div class="footer-links">
         <a href="dashboard.html">Dashboard</a>
         <a href="lost.html">Lost Query</a>
@@ -372,7 +463,10 @@
                         <td class="tabular-nums">${esc(c.date)}</td>
                         <td><span class="status-label ${statusBadgeClass(c.status)}">${esc(String(c.status || "Pending").toUpperCase())}</span></td>
                         <td style="text-align: right; white-space: nowrap;">
-                          <button type="button" class="btn btn-secondary btn-sm" data-open-qa="${esc(c.id)}">Q&amp;A (${qCount})</button>
+                          <div style="display: inline-flex; gap: 8px; align-items: center;">
+                            <button type="button" class="btn btn-secondary btn-sm" data-open-qa="${esc(c.id)}">Q&amp;A (${qCount})</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-claim-pass="${esc(c.id)}">QR Pass</button>
+                          </div>
                         </td>
                       </tr>
                     `;
@@ -389,6 +483,23 @@
               activeClaim = pool.find(function (c) { return String(c.id) === String(cid); });
               activeClaimIsFinder = activeTab === "INCOMING";
               if (activeClaim) openQaModal();
+            });
+          });
+
+          wrap.querySelectorAll("[data-claim-pass]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const cid = btn.getAttribute("data-claim-pass");
+              const pool = activeTab === "INCOMING" ? data.incomingClaims : data.myClaims;
+              const c = pool.find(function (x) { return String(x.id) === String(cid); });
+              if (!c) return;
+              openHandoverPass({
+                title: c.itemName,
+                token: c.claimCode || c.id,
+                category: `${c.color || ""}${c.brand ? " · " + c.brand : ""}` || "Ownership Claim",
+                status: String(c.status || "Pending").toUpperCase(),
+                location: "Security Verification Desk",
+                date: c.date || "—",
+              });
             });
           });
           return;
@@ -469,8 +580,9 @@
                           ${
                             item.status !== "RETURNED"
                               ? `<button type="button" class="btn btn-primary btn-sm" data-resolve-id="${esc(item.id)}">${activeTab === "FOUND" ? "Mark Returned" : "Mark Resolved"}</button>`
-                              : ""
+                              : `<button type="button" class="btn btn-secondary btn-sm" data-feedback-item="${esc(item.id)}">${item.feedbackSubmitted ? "&#9733; Feedback Sent" : "&#9733; Give Feedback"}</button>`
                           }
+                          <button type="button" class="btn btn-secondary btn-sm" data-item-pass="${esc(item.id)}">QR Pass</button>
                           <button type="button" class="btn btn-secondary btn-sm" data-edit-id="${esc(item.id)}">Edit</button>
                           <button type="button" class="btn-danger-sm" data-delete-id="${esc(item.id)}">Delete</button>
                         </div>
@@ -482,6 +594,23 @@
             </tbody>
           </table>
         `;
+
+        wrap.querySelectorAll("[data-item-pass]").forEach(function (pbtn) {
+          pbtn.addEventListener("click", function () {
+            const id = pbtn.getAttribute("data-item-pass");
+            const pool = activeTab === "FOUND" ? data.myFound : data.myLost;
+            const it = pool.find(function (x) { return String(x.id) === String(id); });
+            if (!it) return;
+            openHandoverPass({
+              title: it.itemName,
+              token: it.handoverToken || it.id,
+              category: `${it.category || "Item"} · ${it.type}`,
+              status: it.status === "LOST" ? "OPEN" : it.status,
+              location: it.type === "FOUND" ? (it.currentLocation || it.location) : (it.location || "Campus"),
+              date: it.date || "—",
+            });
+          });
+        });
 
         wrap.querySelectorAll("[data-copy-token]").forEach(function (tbtn) {
           tbtn.addEventListener("click", async function () {
@@ -497,17 +626,37 @@
           });
         });
 
+        wrap.querySelectorAll("[data-feedback-item]").forEach(function (fbtn) {
+          fbtn.addEventListener("click", function () {
+            const id = fbtn.getAttribute("data-feedback-item");
+            const pool = activeTab === "FOUND" ? data.myFound : data.myLost;
+            const it = pool.find(function (x) { return String(x.id) === String(id); });
+            if (it) openFeedbackModal(it);
+          });
+        });
+
         wrap.querySelectorAll("[data-resolve-id]").forEach(function (btn) {
           btn.addEventListener("click", async function () {
             const id = btn.getAttribute("data-resolve-id");
+            const pool = activeTab === "FOUND" ? data.myFound : data.myLost;
+            const resolvedItem = pool.find(function (x) { return String(x.id) === String(id); });
             btn.disabled = true;
             try {
               await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(id)}/status`, {
                 method: "PATCH",
                 body: JSON.stringify({ status: "RETURNED" }),
               });
-              window.CampusPortal.renderNotice(pageNotice, "success", "Item marked as returned/resolved.");
+              window.CampusPortal.renderNotice(
+                pageNotice,
+                "success",
+                activeTab === "FOUND"
+                  ? "Found item marked Returned! +5 Good Samaritan points added."
+                  : "Lost report marked resolved. (Note: +5 Good Samaritan points are awarded when a Found Item report is marked Returned.)"
+              );
               await loadMyReports();
+              if (resolvedItem) {
+                openFeedbackModal(resolvedItem);
+              }
             } catch (err) {
               window.CampusPortal.renderNotice(pageNotice, "error", err.message || "Could not update status.");
               btn.disabled = false;
@@ -620,6 +769,41 @@
         });
       });
 
+      let activePassToken = "";
+      function openHandoverPass(info) {
+        activePassToken = String(info.token || "CAMPUS");
+        document.getElementById("passItemTitle").textContent = info.title || "Item";
+        document.getElementById("passTokenLabel").textContent = `Token: ${activePassToken}`;
+        document.getElementById("passCategory").textContent = info.category || "—";
+        document.getElementById("passStatus").textContent = info.status || "OPEN";
+        document.getElementById("passLocation").textContent = info.location || "Campus";
+        document.getElementById("passDate").textContent = info.date || "—";
+        document.getElementById("passQrBox").innerHTML = window.CampusPortal.generateQrSvg(
+          `${activePassToken}|${info.title || ""}|${info.location || ""}`,
+          122
+        );
+        document.getElementById("handoverPassModal").classList.add("open");
+      }
+
+      function closePassModal() {
+        document.getElementById("handoverPassModal").classList.remove("open");
+      }
+
+      document.getElementById("closePassBtn").addEventListener("click", closePassModal);
+      document.getElementById("printPassBtn").addEventListener("click", function () {
+        window.print();
+      });
+      document.getElementById("copyPassTokenBtn").addEventListener("click", async function () {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(activePassToken);
+          }
+          window.CampusPortal.renderNotice(pageNotice, "success", `Copied Handover Code: ${activePassToken}`);
+        } catch {
+          window.CampusPortal.renderNotice(pageNotice, "info", `Handover Code: ${activePassToken}`);
+        }
+      });
+
       function closeEditModal() {
         document.getElementById("editModal").classList.remove("open");
         editingItem = null;
@@ -718,15 +902,86 @@
             method: "PATCH",
             body: JSON.stringify({ status: "RETURNED" }),
           });
+          const recoveredName = activeClaim.itemName || "Recovered Item";
+          const recoveredId = activeClaim.itemId;
           closeQaModal();
-          window.CampusPortal.renderNotice(pageNotice, "success", "Claim verified, item marked Returned, and +10 Good Samaritan points awarded!");
+          window.CampusPortal.renderNotice(pageNotice, "success", "Claim verified, item marked Returned, and +5 Good Samaritan points awarded!");
           await loadMyReports();
+          openFeedbackModal({ id: recoveredId, itemName: recoveredName });
         } catch (err) {
           window.CampusPortal.renderNotice(document.getElementById("qaNotice"), "error", err.message || "Could not mark item returned.");
         }
       });
       document.getElementById("rejectClaimBtn").addEventListener("click", function () {
         updateClaimStatus("Rejected");
+      });
+
+      const feedbackModal = document.getElementById("feedbackModal");
+      const feedbackItemLabel = document.getElementById("feedbackItemLabel");
+      const feedbackModalComment = document.getElementById("feedbackModalComment");
+      const feedbackModalNotice = document.getElementById("feedbackModalNotice");
+      let feedbackTargetItem = null;
+      let modalRating = 5;
+
+      function setModalStars(val) {
+        modalRating = val;
+        document.querySelectorAll("#modalStarRow .star-btn").forEach(function (b) {
+          const s = Number(b.getAttribute("data-star"));
+          b.classList.toggle("active", s <= val);
+        });
+      }
+
+      document.querySelectorAll("#modalStarRow .star-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          setModalStars(Number(b.getAttribute("data-star")) || 5);
+        });
+      });
+
+      function openFeedbackModal(item) {
+        feedbackTargetItem = item;
+        feedbackItemLabel.textContent = `Item recovered: ${item.itemName || "Campus Item"}. How was your handover & portal experience?`;
+        feedbackModalComment.value = "";
+        setModalStars(5);
+        window.CampusPortal.clearNotice(feedbackModalNotice);
+        feedbackModal.classList.add("open");
+      }
+
+      function closeFeedbackModal() {
+        feedbackModal.classList.remove("open");
+        feedbackTargetItem = null;
+      }
+
+      document.getElementById("closeFeedbackBtn").addEventListener("click", closeFeedbackModal);
+      document.getElementById("skipFeedbackBtn").addEventListener("click", closeFeedbackModal);
+
+      document.getElementById("feedbackModalForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        window.CampusPortal.clearNotice(feedbackModalNotice);
+        const comment = feedbackModalComment.value.trim();
+        if (comment.length < 3) {
+          window.CampusPortal.renderNotice(feedbackModalNotice, "error", "Please write a short feedback comment (at least 3 characters).");
+          return;
+        }
+        const btn = document.getElementById("submitModalFeedbackBtn");
+        btn.disabled = true;
+        try {
+          await window.CampusPortal.apiFetch("/api/feedback", {
+            method: "POST",
+            body: JSON.stringify({
+              itemId: feedbackTargetItem ? feedbackTargetItem.id : "",
+              itemName: feedbackTargetItem ? feedbackTargetItem.itemName : "",
+              rating: modalRating,
+              comment,
+            }),
+          });
+          closeFeedbackModal();
+          window.CampusPortal.renderNotice(pageNotice, "success", "Thank you! Your recovery feedback is now published.");
+          await loadMyReports();
+        } catch (err) {
+          window.CampusPortal.renderNotice(feedbackModalNotice, "error", err.message || "Could not submit feedback.");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       await loadMyReports();
