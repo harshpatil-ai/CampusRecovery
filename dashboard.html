@@ -2,257 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1E40AF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CampusApp">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
   <title>Campus Dashboard | CampusRecovery</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    .dash-shell {
-      display: grid;
-      grid-template-columns: 264px 1fr;
-      min-height: 100vh;
-      transition: grid-template-columns 180ms var(--ease-settle);
-    }
-
-    .dash-shell.menu-collapsed {
-      grid-template-columns: 0px 1fr;
-    }
-
-    .dash-shell.menu-collapsed .dash-sidebar {
-      overflow: hidden;
-      padding: 0;
-      border-right: none;
-    }
-
-    .dash-sidebar {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border-right: 1px solid var(--border-hairline);
-      padding: 24px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 24px;
-      min-width: 0;
-      color: var(--ink-secondary);
-    }
-
-    .dash-sidebar-footer {
-      border-top: 1px solid var(--border-hairline);
-      padding-top: 16px;
-    }
-
-    .dash-sidebar-signout {
-      width: 100%;
-    }
-
-    .menu-toggle-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 36px;
-      padding: 6px 12px;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      background: #FFFFFF;
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 150ms var(--ease-settle), background-color 150ms var(--ease-settle);
-    }
-
-    .menu-toggle-btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .topbar-menu-links {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-
-    .topbar-menu-links a {
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink-secondary);
-      white-space: nowrap;
-      padding: 4px 0;
-      border-bottom: 2px solid transparent;
-      transition: color 150ms var(--ease-settle), border-color 150ms var(--ease-settle);
-    }
-
-    .topbar-menu-links a:hover,
-    .topbar-menu-links a.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-
-    /* Topbar Dropdown Controls (Notifications & Profile) */
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      position: relative;
-    }
-
-    .icon-action-btn {
-      position: relative;
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: #FFFFFF;
-      color: var(--ink-secondary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: border-color 150ms var(--ease-settle), color 150ms var(--ease-settle), background-color 150ms var(--ease-settle);
-    }
-
-    .icon-action-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .notif-count-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #1E40AF, #0D9488);
-      color: #FFFFFF;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid #FFFFFF;
-    }
-
-    .notif-count-badge.visible {
-      display: inline-flex;
-    }
-
-    .dropdown-anchor {
-      position: relative;
-    }
-
-    .glass-dropdown {
-      position: absolute;
-      top: calc(100% + 10px);
-      right: 0;
-      width: 310px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
-      padding: 14px;
-      z-index: 55;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .glass-dropdown.open {
-      display: flex;
-    }
-
-    .glass-dropdown-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-hairline);
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .dropdown-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 260px;
-      overflow-y: auto;
-    }
-
-    .dropdown-row {
-      padding: 9px 10px;
-      border-radius: 8px;
-      background: #F8FAFC;
-      border: 1px solid var(--border-hairline);
-      font-size: 12.5px;
-      color: var(--ink-secondary);
-      line-height: 1.45;
-    }
-
-    .profile-menu-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 38px;
-      padding: 0 10px 0 6px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: #FFFFFF;
-      color: var(--ink-primary);
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .profile-menu-btn:hover {
-      border-color: var(--accent);
-    }
-
-    .profile-avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, #1E40AF, #0D9488);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #FFFFFF;
-    }
-
-    .dropdown-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-family: var(--font-body);
-      font-size: 13px;
-      text-decoration: none;
-      cursor: pointer;
-      text-align: left;
-    }
-
-    .dropdown-link:hover {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      color: var(--accent);
-    }
 
     /* Animated KPI Grid */
     .dash-kpis {
@@ -612,48 +374,204 @@
       margin-bottom: 16px;
     }
 
+    /* Compact High-Density Dashboard Workspace */
+    .workspace-content {
+      padding: 18px 22px 28px;
+    }
+
+    .welcome-hero-card {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      gap: 14px;
+    }
+
+    .dash-kpis {
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .dash-kpi {
+      padding: 13px 15px;
+    }
+
+    .dash-kpi-head {
+      margin-bottom: 6px;
+    }
+
+    .dash-kpi-num {
+      font-size: 24px;
+    }
+
+    .dash-kpi-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .dash-kpi-sub strong {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .dash-workspace-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .dash-workspace-pane {
+      display: none;
+    }
+
+    .dash-workspace-pane.active {
+      display: block;
+    }
+
+    .dash-overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .dash-overview-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .compact-panel {
+      padding: 16px 18px !important;
+      gap: 12px !important;
+    }
+
+    .compact-divider {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 12px;
+      margin-top: 2px;
+    }
+
+    .broadcast-compact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .compact-panel .message-list {
+      max-height: 280px;
+    }
+
+    .compact-panel .form-textarea {
+      min-height: 64px;
+    }
+
+    .match-banner {
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .dash-quick-matrix {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .dash-quick-matrix .btn {
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+
     @media (max-width: 1020px) {
-      .analytics-grid {
+      .analytics-grid,
+      .dash-overview-grid {
         grid-template-columns: 1fr;
       }
     }
 
     @media (max-width: 960px) {
-      .dash-shell {
-        grid-template-columns: 1fr;
-      }
-
-      .dash-sidebar {
-        display: none;
-        border-right: none;
-        border-bottom: 1px solid var(--border-hairline);
-        padding: 16px 20px;
-      }
-
-      .dash-shell.mobile-menu-open .dash-sidebar {
-        display: flex;
-      }
-
-      .topbar-menu-links {
-        display: none;
-      }
-
       .dash-kpis {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       .broadcast-grid {
         grid-template-columns: 1fr;
       }
+
+      .welcome-hero-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .dash-quick-matrix {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .dash-quick-matrix {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+      }
+
+      .dash-quick-matrix .btn {
+        width: 100%;
+      }
     }
 
     @media (max-width: 540px) {
-      .dash-kpis {
-        grid-template-columns: 1fr;
+      .workspace-content {
+        padding: 14px 12px 24px;
       }
 
-      .glass-dropdown {
-        width: min(300px, calc(100vw - 24px));
+      .dash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .dash-kpi {
+        padding: 12px;
+        min-width: 0;
+      }
+
+      .dash-kpi-label {
+        font-size: 12px;
+      }
+
+      .dash-kpi-icon {
+        width: 26px;
+        height: 26px;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      .dash-kpi-num {
+        font-size: 22px;
+      }
+
+      .dash-kpi-sub {
+        font-size: 10.5px;
+        gap: 4px;
+      }
+
+      .broadcast-compact-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   </style>
@@ -664,7 +582,7 @@
     <!-- Collapsible Frosted Glass Sidebar -->
     <aside class="dash-sidebar" id="dashMenuBar" aria-label="Dashboard Menu Bar">
       <div>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+        <div class="dash-sidebar-head">
           <a href="index.html" class="brand-wordmark">
             <span class="brand-mark-svg" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -674,28 +592,29 @@
             </span>
             <span>CampusRecovery</span>
           </a>
+          <button type="button" class="mobile-menu-close-btn" id="mobileMenuCloseBtn" aria-label="Close Menu">&times;</button>
         </div>
 
         <nav class="sidebar-nav" aria-label="Dashboard Menu Links">
           <a href="dashboard.html" class="sidebar-link active">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-            <span>Dashboard &amp; Messages</span>
+            <span>Dashboard</span>
           </a>
           <a href="lost.html" class="sidebar-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <span>Lost Item Query</span>
+            <span>Report Lost</span>
           </a>
           <a href="found.html" class="sidebar-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-            <span>Found Item Report</span>
+            <span>Report Found</span>
           </a>
           <a href="my-reports.html" class="sidebar-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-            <span>My Reports &amp; Claims</span>
+            <span>My Reports</span>
           </a>
           <a href="search.html" class="sidebar-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"></path><path d="M3 12h18"></path><path d="M3 18h18"></path></svg>
-            <span>Lost &amp; Found Directory</span>
+            <span>Browse Items</span>
           </a>
           <a href="report.html" class="sidebar-link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -709,15 +628,35 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
             <span>Website Intro Page</span>
           </a>
+          <button type="button" class="sidebar-link sidebar-theme-btn" id="dashThemeBtn" data-theme-toggle="true" data-theme-labeled="true" aria-label="Switch to Dark Mode">
+            <span>Dark Mode</span>
+          </button>
+          <button type="button" class="sidebar-link sidebar-theme-btn" data-pwa-install="true" aria-label="Install CampusRecovery App">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Install App</span>
+          </button>
         </nav>
       </div>
 
       <div class="dash-sidebar-footer">
-        <p style="font-size: 12px; color: var(--ink-muted); margin-bottom: 12px;">
-          Private student session active. Personal profile stays hidden.
-        </p>
-        <button type="button" class="btn btn-secondary btn-sm dash-sidebar-signout" id="logoutBtn">
-          Sign Out
+        <a href="profile.html" class="sidebar-profile-card" id="sidebarProfileLink" aria-label="Open Student Profile">
+          <span class="profile-avatar" id="profileInitial" aria-hidden="true">S</span>
+          <div class="sidebar-profile-meta">
+            <div class="sidebar-profile-name-row">
+              <span class="sidebar-profile-name" id="profileBtnName">Student</span>
+              <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 9.5px; padding: 2px 6px;">STUDENT</span>
+            </div>
+            <span class="sidebar-profile-sub" id="profileDropdownName">View &amp; edit profile &rsaquo;</span>
+          </div>
+        </a>
+
+        <button type="button" class="sidebar-action-btn sidebar-action-logout" id="logoutBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Logout</span>
         </button>
       </div>
     </aside>
@@ -734,93 +673,74 @@
             </svg>
             <span>Menu</span>
           </button>
-
-          <nav class="topbar-menu-links" aria-label="Quick Menu">
-            <a href="dashboard.html" class="active">Dashboard</a>
-            <a href="lost.html">Report Lost</a>
-            <a href="found.html">Report Found</a>
-            <a href="my-reports.html">My Reports</a>
-            <a href="search.html">Browse Items</a>
-          </nav>
         </div>
 
         <div class="topbar-right">
-          <a href="lost.html" class="btn btn-secondary btn-sm">Lost Query</a>
-          <a href="found.html" class="btn btn-primary btn-sm">Found Report</a>
-
-          <!-- Working Notification Bell Dropdown -->
+          <!-- Profile Picture Dropdown (Profile, Dark/Light Mode, Change Password, Logout) -->
           <div class="dropdown-anchor">
-            <button type="button" class="icon-action-btn" id="notifBtn" aria-label="Notifications" aria-expanded="false">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            <button type="button" class="topbar-avatar-btn" id="topbarProfileBtn" aria-label="Open profile menu" aria-expanded="false">
+              <span class="profile-avatar" id="topbarAvatar" aria-hidden="true">S</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
-              <span class="notif-count-badge" id="notifBadge">0</span>
             </button>
-            <div class="glass-dropdown" id="notifDropdown" role="region" aria-label="Recent campus alerts">
+            <div class="glass-dropdown" id="topbarProfileDropdown" role="menu">
               <div class="glass-dropdown-head">
-                <span>Campus Alerts</span>
-                <span class="tabular-nums" style="font-size: 11px; color: var(--accent);" id="notifHeaderCount">0 notices</span>
+                <span id="topbarDropName">Student</span>
+                <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 9.5px; padding: 2px 6px;">STUDENT</span>
               </div>
-              <div class="dropdown-list" id="notifList"></div>
+              <a href="profile.html" class="dropdown-link" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span>Profile</span>
+              </a>
+              <button type="button" class="dropdown-link" data-theme-toggle="true" data-theme-labeled="true" role="menuitem">
+                <span>Dark Mode</span>
+              </button>
+              <button type="button" class="dropdown-link" id="dropdownChangePwBtn" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span>Change Password</span>
+              </button>
+              <button type="button" class="dropdown-link" id="dropdownLogoutBtn" style="color: var(--status-lost);" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                <span>Logout</span>
+              </button>
             </div>
           </div>
-
-          <!-- Persistent Dark / Light Mode Toggle -->
-          <button type="button" class="theme-toggle-btn" id="dashThemeBtn" data-theme-toggle="true" aria-label="Switch to Dark Mode"></button>
-
-          <!-- Working Session Profile Menu -->
-          <div class="dropdown-anchor">
-            <button type="button" class="profile-menu-btn" id="profileBtn" aria-expanded="false" aria-label="Session menu">
-              <span class="profile-avatar" id="profileInitial" aria-hidden="true">S</span>
-              <span id="profileBtnName">Student</span>
-              <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">STUDENT</span>
-            </button>
-            <div class="glass-dropdown" id="profileDropdown" style="width: 245px;" role="menu">
-              <div class="glass-dropdown-head">
-                <span id="profileDropdownName">Private Session</span>
-                <span style="font-size: 11px; color: var(--status-found);">Protected</span>
-              </div>
-              <a href="my-reports.html" class="dropdown-link">My Reports &amp; Claims &rarr;</a>
-              <a href="search.html" class="dropdown-link">Browse Directory &rarr;</a>
-              <button type="button" class="dropdown-link" id="openChangePwBtn">Change Password &rarr;</button>
-              <a href="index.html#help" class="dropdown-link">Help &amp; Security Desk &rarr;</a>
-              <button type="button" class="dropdown-link" id="profileLogoutBtn" style="color: var(--status-lost);">Sign Out</button>
-            </div>
-          </div>
-
-          <button type="button" class="btn btn-secondary btn-sm" id="topbarChangePwBtn">Change Password</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="topbarLogoutBtn">Sign Out</button>
         </div>
       </header>
 
       <main class="workspace-content">
-        <!-- Student Welcome Banner -->
+        <!-- Compact Welcome Strip -->
         <section class="welcome-hero-card" aria-label="Student Welcome Summary">
-          <div>
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
-              <h1 style="font-size: 26px;" id="welcomeHeading">Welcome back</h1>
-              <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);">STUDENT</span>
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 3px;">
+              <h1 style="font-size: 20px;" id="welcomeHeading">Welcome back</h1>
+              <span class="status-label" id="welcomeRoleBadge" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">STUDENT</span>
             </div>
-            <p style="font-size: 14px; color: var(--ink-secondary);" id="welcomeSubtext">
-              Track your reports, matches, claims, and Good Samaritan rewards. Your personal profile stays hidden from other students.
+            <p style="font-size: 12.5px; color: var(--ink-secondary);" id="welcomeSubtext">
+              Track your reports, matches, claims, and Good Samaritan rewards.
             </p>
           </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="lost.html" class="btn btn-primary btn-sm">&#x1F4E6; Report Lost</a>
-            <a href="found.html" class="btn btn-secondary btn-sm">&#x1F381; Report Found</a>
-            <a href="search.html" class="btn btn-secondary btn-sm">&#x1F50D; Browse All</a>
+          <div class="dash-quick-matrix">
+            <a href="lost.html" class="btn btn-primary btn-sm">Report Lost</a>
+            <a href="found.html" class="btn btn-secondary btn-sm">Report Found</a>
+            <a href="my-reports.html" class="btn btn-secondary btn-sm">My Reports</a>
+            <a href="search.html" class="btn btn-secondary btn-sm">Browse All</a>
           </div>
         </section>
 
-        <!-- Personal KPI Cards -->
-        <div class="dash-kpis" style="margin-bottom: 16px;">
+        <!-- Compact Unified KPI Row (Personal + Campus) -->
+        <div class="dash-kpis">
           <div class="dash-kpi">
             <div class="dash-kpi-head">
               <div class="dash-kpi-label">My Lost Reports</div>
               <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">&#x1F4E6;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiLost">0</div>
+            <div class="dash-kpi-sub">
+              <span>Campus Active Lost</span>
+              <strong id="kpiLost">0</strong>
+            </div>
           </div>
 
           <div class="dash-kpi">
@@ -829,6 +749,10 @@
               <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">&#x1F381;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiFound">0</div>
+            <div class="dash-kpi-sub">
+              <span>Campus Found Items</span>
+              <strong id="kpiFound">0</strong>
+            </div>
           </div>
 
           <div class="dash-kpi">
@@ -837,6 +761,10 @@
               <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">&#x1F6E1;&#xFE0F;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiClaims">0</div>
+            <div class="dash-kpi-sub">
+              <span>Campus Returned</span>
+              <strong id="kpiReturned">0</strong>
+            </div>
           </div>
 
           <div class="dash-kpi">
@@ -845,122 +773,14 @@
               <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">&#x1F3C6;</span>
             </div>
             <div class="dash-kpi-num tabular-nums" id="myKpiPoints">0</div>
+            <div class="dash-kpi-sub">
+              <span>Campus Messages</span>
+              <strong id="kpiMessages">0</strong>
+            </div>
           </div>
         </div>
 
-        <!-- Quick Action Cards -->
-        <div class="quick-action-grid">
-          <a href="lost.html" class="quick-action-card">
-            <span class="quick-action-icon emoji-lg" style="background: var(--status-lost-bg); color: var(--status-lost);" aria-hidden="true">&#x1F4E6;</span>
-            <div class="quick-action-title">Report Lost Item</div>
-            <div class="quick-action-sub">Log missing belongings</div>
-          </a>
-
-          <a href="found.html" class="quick-action-card">
-            <span class="quick-action-icon emoji-lg" style="background: var(--status-found-bg); color: var(--status-found);" aria-hidden="true">&#x1F381;</span>
-            <div class="quick-action-title">Report Found Item</div>
-            <div class="quick-action-sub">Earn +5 pts on return</div>
-          </a>
-
-          <a href="search.html" class="quick-action-card">
-            <span class="quick-action-icon emoji-lg" style="background: var(--accent-soft); color: var(--accent);" aria-hidden="true">&#x1F50D;</span>
-            <div class="quick-action-title">Browse &amp; Claim</div>
-            <div class="quick-action-sub">Search found inventory</div>
-          </a>
-
-          <a href="my-reports.html" class="quick-action-card">
-            <span class="quick-action-icon emoji-lg" style="background: var(--status-pending-bg); color: var(--status-pending);" aria-hidden="true">&#x1F6E1;&#xFE0F;</span>
-            <div class="quick-action-title">My Reports</div>
-            <div class="quick-action-sub">Tokens, resolve &amp; manage</div>
-          </a>
-        </div>
-
-        <!-- Personal Claim Tracker, Rewards Leaderboard, Possible Matches & Recent Activity -->
-        <section class="personal-split-grid" aria-label="Personal Claims, Rewards, and Activity">
-          <div class="personal-panel">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-              <h2 style="font-size: 17px;">&#x1F6E1;&#xFE0F; My Claim Tracker &amp; Admin Q&amp;A</h2>
-              <a href="my-reports.html?tab=CLAIMS" class="section-link" style="font-size: 12px;">View All &rarr;</a>
-            </div>
-            <div id="claimTrackerBox" style="display: flex; flex-direction: column; gap: 10px; flex: 1;"></div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <div class="personal-panel">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-                <h2 style="font-size: 17px;">&#x1F3C6; Good Samaritan Rewards</h2>
-                <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="rewardCertProgress">0 / 200 pts for badge</span>
-              </div>
-              <div class="progress-bar-track">
-                <div class="progress-bar-fill" id="rewardProgressBar" style="width: 0%;"></div>
-              </div>
-              <div id="rewardBadgePill" style="display: none; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); font-size: 12.5px; font-weight: 700;">
-                &#x1F3C5; Good Samaritan Badge Earned! (200+ pts achieved)
-              </div>
-              <p style="font-size: 12.5px; color: var(--ink-secondary);">Log a <strong>Found Item</strong> and mark it Returned to earn <strong>+5 pts</strong> per verified return (0 pts for resolving your own Lost reports). Reach 200 pts to unlock your Good Samaritan badge.</p>
-              <div id="rewardExplainHint" style="display: none; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-subtle); border: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--ink-secondary); gap: 8px; flex-direction: column;"></div>
-              <div>
-                <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px;">Top Campus Finders</div>
-                <div id="topFindersBox" style="display: flex; flex-direction: column; gap: 6px;"></div>
-              </div>
-            </div>
-
-            <div class="personal-panel">
-              <h2 style="font-size: 17px;">Possible Matches For You</h2>
-              <div id="personalMatchesBox" style="display: flex; flex-direction: column; gap: 8px;"></div>
-            </div>
-
-            <div class="personal-panel">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                <h2 style="font-size: 17px;">Recent Activity</h2>
-                <a href="my-reports.html" class="section-link" style="font-size: 12px;">Manage &rarr;</a>
-              </div>
-              <div id="recentActivityBox" style="display: flex; flex-direction: column; gap: 8px;"></div>
-            </div>
-          </div>
-        </section>
-
-        <div style="margin-bottom: 16px;">
-          <h2 style="font-size: 20px; margin-bottom: 4px;">Campus Overview &amp; Broadcast Board</h2>
-          <p style="font-size: 13.5px; color: var(--ink-secondary);">
-            Live campus-wide metrics, category distribution, and anonymous campus messages.
-          </p>
-        </div>
-
-        <!-- Animated KPI Cards -->
-        <div class="dash-kpis">
-          <div class="dash-kpi">
-            <div class="dash-kpi-head">
-              <div class="dash-kpi-label">Active Lost Queries</div>
-              <span class="dash-kpi-icon" style="color: var(--status-lost); background: var(--status-lost-bg);" aria-hidden="true">&#x1F4E6;</span>
-            </div>
-            <div class="dash-kpi-num tabular-nums" id="kpiLost">0</div>
-          </div>
-
-          <div class="dash-kpi">
-            <div class="dash-kpi-head">
-              <div class="dash-kpi-label">Found Items</div>
-              <span class="dash-kpi-icon" style="color: var(--status-found); background: var(--status-found-bg);" aria-hidden="true">&#x1F381;</span>
-            </div>
-            <div class="dash-kpi-num tabular-nums" id="kpiFound">0</div>
-          </div>
-
-          <div class="dash-kpi">
-            <div class="dash-kpi-head">
-              <div class="dash-kpi-label">Returned Items</div>
-              <span class="dash-kpi-icon" style="color: var(--accent); background: var(--accent-soft);" aria-hidden="true">&#x2705;</span>
-            </div>
-            <div class="dash-kpi-num tabular-nums" id="kpiReturned">0</div>
-          </div>
-
-          <div class="dash-kpi">
-            <div class="dash-kpi-head">
-              <div class="dash-kpi-label">Campus Messages</div>
-              <span class="dash-kpi-icon" style="color: var(--status-pending); background: var(--status-pending-bg);" aria-hidden="true">&#x1F4E2;</span>
-            </div>
-            <div class="dash-kpi-num tabular-nums" id="kpiMessages">0</div>
-          </div>
-        </div>
+        <div id="ownerControlBanner" class="match-banner" style="display: none;" role="region" aria-label="Owner Control Quick Summary"></div>
 
         <div id="matchBanner" class="match-banner" role="status" aria-live="polite">
           <div>
@@ -970,150 +790,193 @@
           <a href="search.html?view=FOUND" class="btn btn-primary btn-sm">Check Found Reports &rarr;</a>
         </div>
 
-        <!-- Campus Zone Activity Radar -->
-        <section aria-label="Campus Zone Activity Radar" style="margin-bottom: 10px;">
-          <div class="dash-section-head" style="margin-bottom: 12px;">
-            <div>
-              <h2 style="font-size: 18px;">Campus Zone Activity Radar</h2>
-              <p style="font-size: 12.5px; color: var(--ink-muted);">Click any campus zone to inspect active Lost &amp; Found reports in that area</p>
-            </div>
-            <a href="search.html" class="section-link" style="font-size: 12px;">All Zones &rarr;</a>
+        <!-- Compact Workspace Tabs -->
+        <div class="dash-workspace-bar">
+          <div class="segmented-tabs" id="dashWorkspaceTabs" role="tablist" aria-label="Dashboard Workspace Sections">
+            <button type="button" class="segmented-tab active" data-dash-view="overview" role="tab" aria-selected="true">Overview &amp; Broadcast</button>
+            <button type="button" class="segmented-tab" data-dash-view="records" role="tab" aria-selected="false">Records &amp; Zones</button>
+            <button type="button" class="segmented-tab" data-dash-view="analytics" role="tab" aria-selected="false">Analytics</button>
+            <button type="button" class="segmented-tab" data-dash-view="community" role="tab" aria-selected="false">Feedback &amp; Queries</button>
           </div>
-          <div class="zone-radar-grid" id="zoneRadarGrid"></div>
+        </div>
+
+        <!-- Pane 1: Compact Overview & Live Broadcast -->
+        <section class="dash-workspace-pane active" data-dash-pane="overview" aria-label="Overview and Broadcasts">
+          <div class="dash-overview-grid">
+            <div class="dash-overview-col">
+              <!-- Claims & Matches -->
+              <div class="personal-panel compact-panel">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                  <h2 style="font-size: 16px;">&#x1F6E1;&#xFE0F; Claims &amp; Possible Matches</h2>
+                  <a href="my-reports.html?tab=CLAIMS" class="section-link" style="font-size: 12px;">View All &rarr;</a>
+                </div>
+                <div id="claimTrackerBox" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                <div class="compact-divider">
+                  <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 6px;">Possible Matches For You</div>
+                  <div id="personalMatchesBox" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                </div>
+              </div>
+
+              <!-- Good Samaritan Rewards & Recent Activity -->
+              <div class="personal-panel compact-panel">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                  <h2 style="font-size: 16px;">&#x1F3C6; Rewards &amp; Activity</h2>
+                  <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="rewardCertProgress">0 / 200 pts for badge</span>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill" id="rewardProgressBar" style="width: 0%;"></div>
+                </div>
+                <div id="rewardBadgePill" style="display: none; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); font-size: 12px; font-weight: 700;">
+                  &#x1F3C5; Good Samaritan Badge Earned! (200+ pts achieved)
+                </div>
+                <p style="font-size: 12px; color: var(--ink-secondary); margin: 0;">Earn <strong>+5 pts</strong> per verified Found item return. Reach 200 pts for the Good Samaritan badge.</p>
+                <div id="rewardExplainHint" style="display: none; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-subtle); border: 1px dashed var(--border-strong); font-size: 12px; color: var(--ink-secondary); gap: 6px; flex-direction: column;"></div>
+
+                <div class="compact-divider">
+                  <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 6px;">Top Campus Finders</div>
+                  <div id="topFindersBox" style="display: flex; flex-direction: column; gap: 5px;"></div>
+                </div>
+
+                <div class="compact-divider">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary);">Recent Activity</div>
+                    <a href="my-reports.html" class="section-link" style="font-size: 12px;">Manage &rarr;</a>
+                  </div>
+                  <div id="recentActivityBox" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Compact Broadcast Composer + Live Messages -->
+            <div class="broadcast-panel compact-panel" style="display: flex; flex-direction: column;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div>
+                  <h2 style="font-size: 16px;">Live Campus Broadcasts</h2>
+                  <p style="font-size: 12px; color: var(--ink-muted);">Anonymous campus noticeboard</p>
+                </div>
+                <div class="segmented-tabs" role="tablist" aria-label="Filter messages">
+                  <button type="button" class="segmented-tab active" data-msg-filter="ALL">All</button>
+                  <button type="button" class="segmented-tab" data-msg-filter="Lost Query">Lost</button>
+                  <button type="button" class="segmented-tab" data-msg-filter="Found Alert">Found</button>
+                  <button type="button" class="segmented-tab" data-msg-filter="Campus Notice">Notice</button>
+                </div>
+              </div>
+
+              <form id="broadcastForm" style="display: flex; flex-direction: column; gap: 10px;" novalidate>
+                <div class="broadcast-compact-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="msgTag" style="font-size: 12px;">Type</label>
+                    <select id="msgTag" class="form-select" style="height: 36px; font-size: 13px;">
+                      <option value="Lost Query">Lost Query</option>
+                      <option value="Found Alert">Found Alert</option>
+                      <option value="Campus Notice">Campus Notice</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="msgLocation" style="font-size: 12px;">Campus Area</label>
+                    <select id="msgLocation" class="form-select" style="height: 36px; font-size: 13px;">
+                      <option value="Campus">General Campus</option>
+                      <option value="Library">Library</option>
+                      <option value="Canteen">Canteen</option>
+                      <option value="Classroom">Classroom</option>
+                      <option value="Laboratory">Laboratory</option>
+                      <option value="Hostel">Hostel</option>
+                      <option value="Parking">Parking</option>
+                      <option value="Sports Ground">Sports Ground</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <textarea id="msgText" class="form-textarea" maxlength="400" placeholder="Quick message to everyone (e.g. Found silver Casio calculator in Room 204)..."></textarea>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                  <div id="msgNotice" class="notice-banner" role="status" aria-live="polite" style="flex: 1; margin: 0;"></div>
+                  <button type="submit" class="btn btn-primary btn-sm" id="postMsgBtn">Post Message</button>
+                </div>
+              </form>
+
+              <div class="compact-divider" style="display: flex; flex-direction: column; gap: 10px;">
+                <input type="text" id="msgSearchInput" class="form-input" style="height: 36px; font-size: 13px;" placeholder="Search campus messages..." aria-label="Search broadcast messages">
+                <div class="message-list" id="messageFeed"></div>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <!-- Interactive Real-Data Analytics Charts -->
-        <section class="analytics-grid" aria-label="Live Campus Recovery Analytics">
-          <div class="chart-panel">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+        <!-- Pane 2: Records & Campus Zone Radar -->
+        <section class="dash-workspace-pane" data-dash-pane="records" aria-label="Records and Campus Zones">
+          <section aria-label="Campus Zone Activity Radar" style="margin-bottom: 18px;">
+            <div class="dash-section-head" style="margin-bottom: 10px;">
               <div>
-                <h2 style="font-size: 17px;">Recovery Status Split</h2>
-                <p style="font-size: 12px; color: var(--ink-muted);">Calculated live from campus records</p>
+                <h2 style="font-size: 16px;">Campus Zone Activity Radar</h2>
+                <p style="font-size: 12px; color: var(--ink-muted);">Click any zone to inspect active Lost &amp; Found reports</p>
               </div>
-              <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="chartTotalLabel">0 total</span>
+              <a href="search.html" class="section-link" style="font-size: 12px;">All Zones &rarr;</a>
             </div>
-            <div id="statusDonutContainer"></div>
-          </div>
+            <div class="zone-radar-grid" id="zoneRadarGrid"></div>
+          </section>
 
-          <div class="chart-panel">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-              <div>
-                <h2 style="font-size: 17px;">Top Reported Categories</h2>
-                <p style="font-size: 12px; color: var(--ink-muted);">Distribution across active and closed records</p>
+          <section aria-label="Lost and Found Records">
+            <div class="dash-section-head" style="margin-bottom: 12px;">
+              <h2 style="font-size: 16px;">Lost &amp; Found Records</h2>
+              <div class="segmented-tabs" role="tablist" aria-label="Filter ledger">
+                <button type="button" class="segmented-tab active" data-tab="LOST">&#x1F4E6; Lost Queries</button>
+                <button type="button" class="segmented-tab" data-tab="FOUND">&#x1F381; Found Items</button>
+                <button type="button" class="segmented-tab" data-tab="RETURNED">&#x2705; Returned</button>
+                <button type="button" class="segmented-tab" data-tab="CLAIMS">&#x1F6E1;&#xFE0F; Claims</button>
               </div>
-              <a href="search.html" class="section-link" style="font-size: 12px;">Full Directory &rarr;</a>
             </div>
-            <div id="categoryBarsContainer"></div>
-          </div>
+
+            <div class="data-table-wrap">
+              <div id="ledgerContainer">
+                <div style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+                  <div class="skeleton-line" style="width: 100%; height: 18px;"></div>
+                  <div class="skeleton-line" style="width: 92%; height: 18px;"></div>
+                  <div class="skeleton-line" style="width: 85%; height: 18px;"></div>
+                </div>
+              </div>
+            </div>
+          </section>
         </section>
 
-        <!-- Shared Campus Broadcast Board -->
-        <section class="broadcast-grid" aria-label="Campus Broadcast Board">
-          <div class="broadcast-panel">
-            <h2 style="font-size: 18px; margin-bottom: 6px;">Send Message to Everyone</h2>
-            <p style="font-size: 13px; color: var(--ink-secondary); margin-bottom: 16px;">
-              Your message is shared anonymously on every student's dashboard.
-            </p>
-
-            <form id="broadcastForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
-              <div class="form-group">
-                <label class="form-label" for="msgTag">Message Type</label>
-                <select id="msgTag" class="form-select">
-                  <option value="Lost Query">Lost Query</option>
-                  <option value="Found Alert">Found Alert</option>
-                  <option value="Campus Notice">Campus Notice</option>
-                </select>
+        <!-- Pane 3: Analytics Charts -->
+        <section class="dash-workspace-pane" data-dash-pane="analytics" aria-label="Live Campus Recovery Analytics">
+          <div class="analytics-grid" style="margin-bottom: 0;">
+            <div class="chart-panel compact-panel">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                <div>
+                  <h2 style="font-size: 16px;">Recovery Status Split</h2>
+                  <p style="font-size: 12px; color: var(--ink-muted);">Calculated live from campus records</p>
+                </div>
+                <span class="tabular-nums" style="font-size: 12px; color: var(--accent);" id="chartTotalLabel">0 total</span>
               </div>
-
-              <div class="form-group">
-                <label class="form-label" for="msgLocation">Campus Area</label>
-                <select id="msgLocation" class="form-select">
-                  <option value="Campus">General Campus</option>
-                  <option value="Library">Library</option>
-                  <option value="Canteen">Canteen</option>
-                  <option value="Classroom">Classroom</option>
-                  <option value="Laboratory">Laboratory</option>
-                  <option value="Hostel">Hostel</option>
-                  <option value="Parking">Parking</option>
-                  <option value="Sports Ground">Sports Ground</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="msgText">Message</label>
-                <textarea id="msgText" class="form-textarea" maxlength="400" placeholder="Example: Anyone found a silver Casio calculator in Room 204?"></textarea>
-              </div>
-
-              <div id="msgNotice" class="notice-banner" role="status" aria-live="polite"></div>
-
-              <button type="submit" class="btn btn-primary" id="postMsgBtn">Post to All Dashboards</button>
-            </form>
-          </div>
-
-          <div class="broadcast-panel">
-            <div class="dash-section-head">
-              <div>
-                <h2 style="font-size: 18px;">Live Campus Messages</h2>
-                <p style="font-size: 12px; color: var(--ink-muted);">Broadcasted to all signed-in students</p>
-              </div>
-
-              <div class="segmented-tabs" role="tablist" aria-label="Filter messages">
-                <button type="button" class="segmented-tab active" data-msg-filter="ALL">All</button>
-                <button type="button" class="segmented-tab" data-msg-filter="Lost Query">Lost</button>
-                <button type="button" class="segmented-tab" data-msg-filter="Found Alert">Found</button>
-                <button type="button" class="segmented-tab" data-msg-filter="Campus Notice">Notice</button>
-              </div>
+              <div id="statusDonutContainer"></div>
             </div>
 
-            <div style="margin-bottom: 12px;">
-              <input type="text" id="msgSearchInput" class="form-input" placeholder="Search campus messages..." aria-label="Search broadcast messages">
-            </div>
-
-            <div class="message-list" id="messageFeed"></div>
-          </div>
-        </section>
-
-        <!-- Separate Lost & Found Ledger -->
-        <section aria-label="Lost and Found Records">
-          <div class="dash-section-head">
-            <h2 style="font-size: 18px;">Lost &amp; Found Records</h2>
-            <div class="segmented-tabs" role="tablist" aria-label="Filter ledger">
-              <button type="button" class="segmented-tab active" data-tab="LOST">&#x1F4E6; Lost Queries</button>
-              <button type="button" class="segmented-tab" data-tab="FOUND">&#x1F381; Found Items</button>
-              <button type="button" class="segmented-tab" data-tab="RETURNED">&#x2705; Returned</button>
-              <button type="button" class="segmented-tab" data-tab="CLAIMS">&#x1F6E1;&#xFE0F; Claims</button>
-            </div>
-          </div>
-
-          <div class="data-table-wrap">
-            <div id="ledgerContainer">
-              <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px;">
-                <div class="skeleton-line" style="width: 100%; height: 18px;"></div>
-                <div class="skeleton-line" style="width: 92%; height: 18px;"></div>
-                <div class="skeleton-line" style="width: 85%; height: 18px;"></div>
+            <div class="chart-panel compact-panel">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                <div>
+                  <h2 style="font-size: 16px;">Top Reported Categories</h2>
+                  <p style="font-size: 12px; color: var(--ink-muted);">Distribution across active and closed records</p>
+                </div>
+                <a href="search.html" class="section-link" style="font-size: 12px;">Full Directory &rarr;</a>
               </div>
+              <div id="categoryBarsContainer"></div>
             </div>
           </div>
         </section>
 
-        <!-- Recovery Feedback & Campus Query Desk -->
-        <section id="feedback-queries" aria-label="Recovery Feedback and Campus Queries" style="margin-top: 28px;">
-          <div class="dash-section-head" style="margin-bottom: 14px;">
-            <div>
-              <h2 style="font-size: 20px;">&#x1F4AC; Recovery Feedback &amp; Campus Query Desk</h2>
-              <p style="font-size: 13px; color: var(--ink-muted);">Rate your item handover experience or post a campus help query for quick answers.</p>
-            </div>
-          </div>
-
+        <!-- Pane 4: Recovery Feedback & Campus Query Desk -->
+        <section id="feedback-queries" class="dash-workspace-pane" data-dash-pane="community" aria-label="Recovery Feedback and Campus Queries">
           <div class="community-split-grid">
             <!-- Recovery Feedback Column -->
-            <div class="broadcast-panel" style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="broadcast-panel compact-panel" style="display: flex; flex-direction: column;">
               <div>
-                <h3 style="font-size: 17px; margin-bottom: 4px;">&#x2B50; Object Recovery Feedback</h3>
-                <p style="font-size: 12.5px; color: var(--ink-muted);">Received your lost item? Share a quick star rating and handover review.</p>
+                <h3 style="font-size: 16px; margin-bottom: 2px;">&#x2B50; Object Recovery Feedback</h3>
+                <p style="font-size: 12px; color: var(--ink-muted);">Rate your handover experience or review recent student feedback.</p>
               </div>
 
-              <form id="dashFeedbackForm" style="display: flex; flex-direction: column; gap: 12px;" novalidate>
+              <form id="dashFeedbackForm" style="display: flex; flex-direction: column; gap: 10px;" novalidate>
                 <div class="form-group">
                   <label class="form-label" for="dashFbItemSelect">Recovered Item (Optional)</label>
                   <select id="dashFbItemSelect" class="form-select">
@@ -1141,20 +1004,20 @@
                 <button type="submit" class="btn btn-primary btn-sm" id="dashFbSubmitBtn" style="align-self: flex-start;">Submit Feedback</button>
               </form>
 
-              <div style="border-top: 1px solid var(--border-hairline); padding-top: 12px;">
-                <div style="font-size: 12.5px; font-weight: 700; color: var(--ink-primary); margin-bottom: 10px;">Recent Student Feedback</div>
-                <div id="dashFeedbackList" style="display: flex; flex-direction: column; gap: 10px; max-height: 290px; overflow-y: auto;"></div>
+              <div class="compact-divider">
+                <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px;">Recent Student Feedback</div>
+                <div id="dashFeedbackList" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;"></div>
               </div>
             </div>
 
             <!-- Campus Query Desk Column -->
-            <div class="broadcast-panel" style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="broadcast-panel compact-panel" style="display: flex; flex-direction: column;">
               <div>
-                <h3 style="font-size: 17px; margin-bottom: 4px;">&#x2753; Ask a Campus Query</h3>
-                <p style="font-size: 12.5px; color: var(--ink-muted);">Ask about lost item pickup desks, verification steps, or specific campus buildings.</p>
+                <h3 style="font-size: 16px; margin-bottom: 2px;">&#x2753; Ask a Campus Query</h3>
+                <p style="font-size: 12px; color: var(--ink-muted);">Ask about pickup desks, verification steps, or campus buildings.</p>
               </div>
 
-              <form id="dashQueryForm" style="display: flex; flex-direction: column; gap: 12px;" novalidate>
+              <form id="dashQueryForm" style="display: flex; flex-direction: column; gap: 10px;" novalidate>
                 <div class="form-grid" style="gap: 10px;">
                   <div class="form-group">
                     <label class="form-label" for="dashQueryCategory">Query Topic</label>
@@ -1194,9 +1057,9 @@
                 <button type="submit" class="btn btn-primary btn-sm" id="dashQuerySubmitBtn" style="align-self: flex-start;">Post Query</button>
               </form>
 
-              <div style="border-top: 1px solid var(--border-hairline); padding-top: 12px;">
-                <div style="font-size: 12.5px; font-weight: 700; color: var(--ink-primary); margin-bottom: 10px;">Live Campus Queries</div>
-                <div id="dashQueryList" style="display: flex; flex-direction: column; gap: 10px; max-height: 290px; overflow-y: auto;"></div>
+              <div class="compact-divider">
+                <div style="font-size: 12px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px;">Live Campus Queries</div>
+                <div id="dashQueryList" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;"></div>
               </div>
             </div>
           </div>
@@ -1253,26 +1116,31 @@
 
   <!-- Change / Forgot Password Modal -->
   <div class="modal-backdrop" id="changePwModal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle">
-    <div class="modal-panel" style="max-width: 450px;">
+    <div class="modal-panel" style="max-width: 460px;">
       <div class="modal-header">
         <div>
-          <p class="section-kicker" style="margin-bottom: 4px;">Account Security</p>
+          <p class="section-kicker" style="margin-bottom: 4px;" id="changePwKicker">Account Security</p>
           <h2 id="changePwTitle" style="font-size: 20px;">Change Password</h2>
         </div>
         <button type="button" class="modal-close" id="closeChangePwBtn" aria-label="Close modal">&times;</button>
       </div>
 
+      <!-- Flow 1: Direct Change Password (when Current Password is known) -->
       <form id="changePwForm" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
         <div class="form-group">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
             <label class="form-label" for="curPwInput">Current Password</label>
             <button type="button" class="forgot-link-btn" id="switchToForgotPwBtn">Forgot Password?</button>
           </div>
-          <input type="password" id="curPwInput" class="form-input" required>
+          <input type="password" id="curPwInput" class="form-input" placeholder="Enter your current password" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="newPwInput">New Password</label>
           <input type="password" id="newPwInput" class="form-input" placeholder="Include at least 1 special character (@, #, $, !)" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirmNewPwInput">Confirm New Password</label>
+          <input type="password" id="confirmNewPwInput" class="form-input" placeholder="Re-enter new password" required>
         </div>
         <div id="changePwNotice" class="notice-banner" role="status"></div>
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
@@ -1281,6 +1149,7 @@
         </div>
       </form>
 
+      <!-- Flow 2: Forgot Password (Email Verification -> New Password -> Update Password) -->
       <div id="forgotPwFlow" style="display: none; flex-direction: column; gap: 14px;">
         <div style="display: flex; align-items: center; justify-content: space-between;">
           <button type="button" class="forgot-link-btn" id="backToChangePwBtn">&larr; Back to Change Password</button>
@@ -1289,8 +1158,8 @@
 
         <div id="fpStep1" style="display: flex; flex-direction: column; gap: 12px;">
           <div class="form-group">
-            <label class="form-label" for="fpEmailInput">Registered College Email</label>
-            <input type="email" id="fpEmailInput" class="form-input" placeholder="student@college.edu" required>
+            <label class="form-label" for="fpEmailInput">Email Verification &mdash; Registered Personal Email</label>
+            <input type="email" id="fpEmailInput" class="form-input" placeholder="yourname@gmail.com" required>
           </div>
           <button type="button" class="btn btn-primary" id="fpSendCodeBtn">Send Verification Code</button>
         </div>
@@ -1299,12 +1168,9 @@
           <p style="font-size: 13px; color: var(--ink-secondary);">
             Enter the 6-digit verification code sent to <strong id="fpTargetEmailLabel"></strong>.
           </p>
-          <div id="fpPreviewCodeBox" class="otp-preview-box">
-            Preview Verification Code: <span id="fpPreviewCodeVal" class="otp-preview-code"></span>
-          </div>
           <div class="form-group">
-            <label class="form-label" for="fpCodeInput">Verification Code</label>
-            <input type="text" id="fpCodeInput" class="form-input tabular-nums" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code">
+            <label class="form-label" for="fpCodeInput">Email Verification Code</label>
+            <input type="text" id="fpCodeInput" class="form-input tabular-nums" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code from email">
           </div>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <button type="button" class="forgot-link-btn" id="fpResendCodeBtn">Resend Code</button>
@@ -1313,6 +1179,9 @@
         </div>
 
         <div id="fpStep3" style="display: none; flex-direction: column; gap: 12px;">
+          <div style="padding: 9px 12px; border-radius: var(--radius-sm); background: var(--status-found-bg); border: 1px solid var(--border-hairline); font-size: 12.5px; color: var(--status-found); font-weight: 600;">
+            &#10003; Email Verified (<span id="fpVerifiedEmailText"></span>)
+          </div>
           <div class="form-group">
             <label class="form-label" for="fpNewPwInput">New Password</label>
             <input type="password" id="fpNewPwInput" class="form-input" placeholder="Include at least 1 special character (@, #, $, !)">
@@ -1321,7 +1190,7 @@
             <label class="form-label" for="fpConfirmPwInput">Confirm New Password</label>
             <input type="password" id="fpConfirmPwInput" class="form-input" placeholder="Re-enter new password">
           </div>
-          <button type="button" class="btn btn-primary" id="fpResetPwBtn">Verify &amp; Save Password</button>
+          <button type="button" class="btn btn-primary" id="fpResetPwBtn">Update Password</button>
         </div>
 
         <div id="fpNotice" class="notice-banner" role="status"></div>
@@ -1335,70 +1204,10 @@
       const ok = await window.CampusPortal.requireSession();
       if (!ok) return;
 
+      window.CampusPortal.initWorkspaceShell();
+
       const dashShell = document.getElementById("dashShell");
       const menuToggleBtn = document.getElementById("menuToggleBtn");
-
-      menuToggleBtn.addEventListener("click", function () {
-        const isMobile = window.innerWidth <= 960;
-        if (isMobile) {
-          const opened = dashShell.classList.toggle("mobile-menu-open");
-          menuToggleBtn.setAttribute("aria-expanded", opened ? "true" : "false");
-        } else {
-          const collapsed = dashShell.classList.toggle("menu-collapsed");
-          menuToggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-        }
-      });
-
-      const notifBtn = document.getElementById("notifBtn");
-      const notifDropdown = document.getElementById("notifDropdown");
-      const profileBtn = document.getElementById("profileBtn");
-      const profileDropdown = document.getElementById("profileDropdown");
-
-      function closeDropdowns() {
-        notifDropdown.classList.remove("open");
-        profileDropdown.classList.remove("open");
-        notifBtn.setAttribute("aria-expanded", "false");
-        profileBtn.setAttribute("aria-expanded", "false");
-      }
-
-      notifBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        const willOpen = !notifDropdown.classList.contains("open");
-        closeDropdowns();
-        if (willOpen) {
-          notifDropdown.classList.add("open");
-          notifBtn.setAttribute("aria-expanded", "true");
-        }
-      });
-
-      profileBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        const willOpen = !profileDropdown.classList.contains("open");
-        closeDropdowns();
-        if (willOpen) {
-          profileDropdown.classList.add("open");
-          profileBtn.setAttribute("aria-expanded", "true");
-        }
-      });
-
-      document.addEventListener("click", function (e) {
-        if (!notifDropdown.contains(e.target) && !profileDropdown.contains(e.target)) {
-          closeDropdowns();
-        }
-      });
-
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeDropdowns();
-      });
-
-      function signOutNow() {
-        window.CampusPortal.clearToken();
-        window.location.href = "login.html";
-      }
-
-      document.getElementById("logoutBtn").addEventListener("click", signOutNow);
-      document.getElementById("profileLogoutBtn").addEventListener("click", signOutNow);
-      document.getElementById("topbarLogoutBtn").addEventListener("click", signOutNow);
 
       const esc = window.CampusPortal.escapeHtml;
       const fmt = window.CampusPortal.formatTimeAgo;
@@ -1410,7 +1219,6 @@
       let cachedClaims = [];
       let cachedFeedbacks = [];
       let cachedQueries = [];
-      let cachedUserEmail = "";
 
       const messageFeed = document.getElementById("messageFeed");
       const ledgerContainer = document.getElementById("ledgerContainer");
@@ -1433,42 +1241,6 @@
           if (progress < 1) requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
-      }
-
-      function renderNotifications() {
-        const badge = document.getElementById("notifBadge");
-        const headerCount = document.getElementById("notifHeaderCount");
-        const listEl = document.getElementById("notifList");
-        const recent = cachedMessages.slice(0, 5);
-
-        if (recent.length > 0) {
-          badge.textContent = String(Math.min(99, cachedMessages.length));
-          badge.classList.add("visible");
-        } else {
-          badge.textContent = "0";
-          badge.classList.remove("visible");
-        }
-
-        headerCount.textContent = `${cachedMessages.length} notice${cachedMessages.length === 1 ? "" : "s"}`;
-
-        if (recent.length === 0) {
-          listEl.innerHTML = `<div class="dropdown-row" style="text-align: center; color: var(--ink-muted);">No campus notices posted yet.</div>`;
-          return;
-        }
-
-        listEl.innerHTML = recent
-          .map(function (m) {
-            return `
-              <div class="dropdown-row">
-                <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--accent); margin-bottom: 3px;">
-                  <span>${esc(m.tag)} &middot; ${esc(m.location)}</span>
-                  <span class="tabular-nums" style="color: var(--ink-muted);">${esc(fmt(m.createdAt))}</span>
-                </div>
-                <div style="color: var(--ink-primary);">${esc(m.text)}</div>
-              </div>
-            `;
-          })
-          .join("");
       }
 
       function renderCharts(stats) {
@@ -1812,13 +1584,44 @@
 
       function renderPersonalOverview(myData, me) {
         if (me) {
-          document.getElementById("welcomeHeading").textContent = `Welcome back, ${me.name}`;
+          const displayName = window.CampusPortal.getDisplayName(me);
+          document.getElementById("welcomeHeading").textContent = `Welcome back, ${displayName}`;
           const metaParts = [me.prn, me.department, "Track your reports, matches, claims, and Good Samaritan rewards"].filter(Boolean);
           document.getElementById("welcomeSubtext").textContent = metaParts.join(" • ");
-          const displayShort = me.name || me.firstName || "Student";
-          document.getElementById("profileBtnName").textContent = displayShort;
-          document.getElementById("profileInitial").textContent = displayShort.charAt(0).toUpperCase();
-          document.getElementById("profileDropdownName").textContent = me.name || "Private Session";
+          const roleBadge = document.getElementById("welcomeRoleBadge");
+          if (roleBadge) roleBadge.textContent = me.isOwner ? "OWNER" : "STUDENT";
+          window.CampusPortal.syncShellProfile(me);
+
+          const ownerBanner = document.getElementById("ownerControlBanner");
+          const isStrictOwner = Boolean(
+            me &&
+            me.isOwner === true &&
+            String(me.email || "").trim().toLowerCase() === "harshpatil5787@gmail.com"
+          );
+          if (ownerBanner) {
+            if (isStrictOwner) {
+              ownerBanner.innerHTML = `
+                <div>
+                  <strong style="color: var(--accent);">Owner Control:</strong>
+                  <span id="ownerControlSummaryText">Loading activity &amp; moderation queue...</span>
+                </div>
+                <a href="owner.html" class="btn btn-primary btn-sm">Open Owner Control &rarr;</a>
+              `;
+              ownerBanner.style.display = "flex";
+              window.CampusPortal.apiFetch("/api/owner/overview", { skipAuthRedirect: true })
+                .then(function (ov) {
+                  const st = (ov && ov.stats) || {};
+                  const pendingCount = (Number(st.pendingFeedbackCount) || 0) + (Number(st.pendingQueryCount) || 0);
+                  const txt = document.getElementById("ownerControlSummaryText");
+                  if (txt) {
+                    txt.textContent = `${st.totalUsers || 0} student(s) • ${pendingCount} pending Feedback/Query to review • ${st.totalActivityLogs || 0} activity event(s)`;
+                  }
+                })
+                .catch(function () {});
+            } else {
+              ownerBanner.remove();
+            }
+          }
         }
 
         const myLost = myData.myLost || [];
@@ -2020,10 +1823,8 @@
         cachedClaims = claimsRes.claims || [];
         cachedFeedbacks = fbRes.feedbacks || [];
         cachedQueries = qryRes.queries || [];
-        cachedUserEmail = (meRes && meRes.email) || "";
 
         renderPersonalOverview(myReportsRes || {}, meRes);
-        renderNotifications();
         renderZoneRadar();
         renderCharts(s);
         renderPotentialMatches();
@@ -2032,186 +1833,6 @@
         renderFeedbackSection(myReportsRes || {});
         renderQueriesSection();
       }
-
-      const changePwModal = document.getElementById("changePwModal");
-      const changePwTitle = document.getElementById("changePwTitle");
-      const changePwForm = document.getElementById("changePwForm");
-      const changePwNotice = document.getElementById("changePwNotice");
-
-      const forgotPwFlow = document.getElementById("forgotPwFlow");
-      const fpStepBadge = document.getElementById("fpStepBadge");
-      const fpStep1 = document.getElementById("fpStep1");
-      const fpStep2 = document.getElementById("fpStep2");
-      const fpStep3 = document.getElementById("fpStep3");
-      const fpEmailInput = document.getElementById("fpEmailInput");
-      const fpTargetEmailLabel = document.getElementById("fpTargetEmailLabel");
-      const fpPreviewCodeBox = document.getElementById("fpPreviewCodeBox");
-      const fpPreviewCodeVal = document.getElementById("fpPreviewCodeVal");
-      const fpCodeInput = document.getElementById("fpCodeInput");
-      const fpNewPwInput = document.getElementById("fpNewPwInput");
-      const fpConfirmPwInput = document.getElementById("fpConfirmPwInput");
-      const fpNotice = document.getElementById("fpNotice");
-      let fpResetEmail = "";
-      let fpResetToken = "";
-
-      function setFpStep(step) {
-        fpStep1.style.display = step === 1 ? "flex" : "none";
-        fpStep2.style.display = step === 2 ? "flex" : "none";
-        fpStep3.style.display = step === 3 ? "flex" : "none";
-        fpStepBadge.textContent = "Step " + step + " of 3";
-      }
-
-      function showChangePwMode() {
-        changePwTitle.textContent = "Change Password";
-        changePwForm.style.display = "flex";
-        forgotPwFlow.style.display = "none";
-        window.CampusPortal.clearNotice(changePwNotice);
-        window.CampusPortal.clearNotice(fpNotice);
-      }
-
-      function showForgotPwMode() {
-        changePwTitle.textContent = "Reset Forgotten Password";
-        changePwForm.style.display = "none";
-        forgotPwFlow.style.display = "flex";
-        fpResetToken = "";
-        fpCodeInput.value = "";
-        fpNewPwInput.value = "";
-        fpConfirmPwInput.value = "";
-        fpPreviewCodeBox.style.display = "none";
-        if (cachedUserEmail && !fpEmailInput.value.trim()) {
-          fpEmailInput.value = cachedUserEmail;
-        }
-        window.CampusPortal.clearNotice(fpNotice);
-        setFpStep(1);
-      }
-
-      function openChangePasswordModal() {
-        closeDropdowns();
-        changePwForm.reset();
-        showChangePwMode();
-        changePwModal.classList.add("open");
-      }
-
-      document.getElementById("openChangePwBtn").addEventListener("click", openChangePasswordModal);
-      document.getElementById("topbarChangePwBtn").addEventListener("click", openChangePasswordModal);
-      document.getElementById("switchToForgotPwBtn").addEventListener("click", showForgotPwMode);
-      document.getElementById("backToChangePwBtn").addEventListener("click", showChangePwMode);
-
-      function closeChangePw() {
-        changePwModal.classList.remove("open");
-      }
-      document.getElementById("closeChangePwBtn").addEventListener("click", closeChangePw);
-      document.getElementById("cancelChangePwBtn").addEventListener("click", closeChangePw);
-
-      changePwForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
-        window.CampusPortal.clearNotice(changePwNotice);
-        const currentPassword = document.getElementById("curPwInput").value;
-        const newPassword = document.getElementById("newPwInput").value;
-        const saveBtn = document.getElementById("savePwBtn");
-        saveBtn.disabled = true;
-        try {
-          const res = await window.CampusPortal.apiFetch("/api/auth/change-password", {
-            method: "POST",
-            body: JSON.stringify({ currentPassword, newPassword }),
-          });
-          window.CampusPortal.renderNotice(changePwNotice, "success", res.message || "Password updated.");
-          setTimeout(closeChangePw, 900);
-        } catch (err) {
-          window.CampusPortal.renderNotice(changePwNotice, "error", err.message || "Could not change password.");
-        } finally {
-          saveBtn.disabled = false;
-        }
-      });
-
-      async function requestDashResetCode() {
-        window.CampusPortal.clearNotice(fpNotice);
-        const email = fpEmailInput.value.trim().toLowerCase();
-        if (!email) {
-          window.CampusPortal.renderNotice(fpNotice, "error", "Please enter your College Email address.");
-          return;
-        }
-        const btn = document.getElementById("fpSendCodeBtn");
-        btn.disabled = true;
-        try {
-          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/request", {
-            method: "POST",
-            skipAuthRedirect: true,
-            body: JSON.stringify({ email }),
-          });
-          fpResetEmail = email;
-          fpTargetEmailLabel.textContent = email;
-          if (data.deliveryMode === "preview" && data.previewCode) {
-            fpPreviewCodeVal.textContent = data.previewCode;
-            fpPreviewCodeBox.style.display = "block";
-          } else {
-            fpPreviewCodeBox.style.display = "none";
-          }
-          setFpStep(2);
-          window.CampusPortal.renderNotice(fpNotice, "success", data.message || "Verification code sent.");
-        } catch (err) {
-          window.CampusPortal.renderNotice(fpNotice, "error", err.message || "Could not send verification code.");
-        } finally {
-          btn.disabled = false;
-        }
-      }
-
-      document.getElementById("fpSendCodeBtn").addEventListener("click", requestDashResetCode);
-      document.getElementById("fpResendCodeBtn").addEventListener("click", requestDashResetCode);
-
-      document.getElementById("fpVerifyCodeBtn").addEventListener("click", async function () {
-        window.CampusPortal.clearNotice(fpNotice);
-        const code = fpCodeInput.value.trim();
-        if (!code) {
-          window.CampusPortal.renderNotice(fpNotice, "error", "Please enter the 6-digit verification code.");
-          return;
-        }
-        const btn = document.getElementById("fpVerifyCodeBtn");
-        btn.disabled = true;
-        try {
-          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/verify", {
-            method: "POST",
-            skipAuthRedirect: true,
-            body: JSON.stringify({ email: fpResetEmail, code }),
-          });
-          fpResetToken = data.resetToken || "";
-          setFpStep(3);
-          window.CampusPortal.renderNotice(fpNotice, "success", data.message || "Email verified! Set your new password.");
-        } catch (err) {
-          window.CampusPortal.renderNotice(fpNotice, "error", err.message || "Invalid verification code.");
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      document.getElementById("fpResetPwBtn").addEventListener("click", async function () {
-        window.CampusPortal.clearNotice(fpNotice);
-        const newPassword = fpNewPwInput.value;
-        const confirmPw = fpConfirmPwInput.value;
-        if (!newPassword) {
-          window.CampusPortal.renderNotice(fpNotice, "error", "Please enter your new password.");
-          return;
-        }
-        if (newPassword !== confirmPw) {
-          window.CampusPortal.renderNotice(fpNotice, "error", "New password and Confirm Password do not match.");
-          return;
-        }
-        const btn = document.getElementById("fpResetPwBtn");
-        btn.disabled = true;
-        try {
-          const data = await window.CampusPortal.apiFetch("/api/auth/forgot-password/reset", {
-            method: "POST",
-            skipAuthRedirect: true,
-            body: JSON.stringify({ email: fpResetEmail, resetToken: fpResetToken, newPassword }),
-          });
-          window.CampusPortal.renderNotice(fpNotice, "success", data.message || "Password reset successfully!");
-          setTimeout(closeChangePw, 1000);
-        } catch (err) {
-          window.CampusPortal.renderNotice(fpNotice, "error", err.message || "Could not reset password.");
-        } finally {
-          btn.disabled = false;
-        }
-      });
 
       document.getElementById("broadcastForm").addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -2252,6 +1873,40 @@
           renderMessages();
         });
       });
+
+      function setDashView(viewName) {
+        const target = viewName || "overview";
+        document.querySelectorAll("[data-dash-view]").forEach(function (b) {
+          const active = b.getAttribute("data-dash-view") === target;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        document.querySelectorAll("[data-dash-pane]").forEach(function (pane) {
+          pane.classList.toggle("active", pane.getAttribute("data-dash-pane") === target);
+        });
+      }
+
+      document.querySelectorAll("[data-dash-view]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setDashView(btn.getAttribute("data-dash-view"));
+        });
+      });
+
+      const feedbackNavLink = document.querySelector('.sidebar-link[href="#feedback-queries"]');
+      if (feedbackNavLink) {
+        feedbackNavLink.addEventListener("click", function (e) {
+          e.preventDefault();
+          setDashView("community");
+          if (window.innerWidth <= 960) {
+            dashShell.classList.remove("mobile-menu-open");
+            menuToggleBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      if (window.location.hash === "#feedback-queries") {
+        setDashView("community");
+      }
 
       document.querySelectorAll("[data-tab]").forEach(function (btn) {
         btn.addEventListener("click", function () {

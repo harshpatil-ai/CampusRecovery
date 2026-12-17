@@ -15,22 +15,25 @@ app.use(express.json({ limit: "6mb" }));
 
 const PORT = process.env.PORT || 3000;
 const TOKEN_SECRET = process.env.JWT_SECRET || "campus_recovery_secret_key";
+const OWNER_EMAIL = String(process.env.OWNER_EMAIL || "harshpatil5787@gmail.com").trim().toLowerCase();
 const DATA_DIR = path.join(__dirname, "data");
 const STORE_FILE = path.join(DATA_DIR, "store.json");
+const BACKUP_FILE = path.join(DATA_DIR, "store.backup.json");
+const TMP_STORE_FILE = path.join(DATA_DIR, "store.json.tmp");
 
-// Optional MongoDB Connection (non-blocking offline fallback)
-mongoose.set("bufferCommands", false);
-if (process.env.MONGO_URI) {
-  mongoose
-    .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 2000 })
-    .then(() => console.log("✅ MongoDB Connected"))
-    .catch((error) =>
-      console.warn("MongoDB not connected — using file store:", error.message)
-    );
-}
+const PortalSnapshotSchema = new mongoose.Schema(
+  {
+    key: { type: String, unique: true, default: "primary" },
+    payload: { type: mongoose.Schema.Types.Mixed, default: {} },
+    updatedAt: { type: Date, default: Date.now },
+  },
+  { minimize: false }
+);
+const PortalSnapshot = mongoose.models.PortalSnapshot || mongoose.model("PortalSnapshot", PortalSnapshotSchema);
+let mongoReady = false;
 
 // ===============================
-// Persistent File Store
+// Persistent File Store (Atomic + Backup + Optional MongoDB Sync)
 // ===============================
 const DEFAULT_STORE = {
   users: [],
@@ -39,14 +42,44 @@ const DEFAULT_STORE = {
   claims: [],
   feedbacks: [],
   queries: [],
+  activityLogs: [],
 };
+
+function normalizeStoreShape(parsed) {
+  const obj = parsed && typeof parsed === "object" ? parsed : {};
+  return {
+    users: Array.isArray(obj.users) ? obj.users : [],
+    items: Array.isArray(obj.items) ? obj.items : [],
+    messages: Array.isArray(obj.messages) ? obj.messages : [],
+    claims: Array.isArray(obj.claims) ? obj.claims : [],
+    feedbacks: Array.isArray(obj.feedbacks) ? obj.feedbacks : [],
+    queries: Array.isArray(obj.queries) ? obj.queries : [],
+    activityLogs: Array.isArray(obj.activityLogs) ? obj.activityLogs : [],
+  };
+}
+
+function storeHasAnyRecords(s) {
+  return (
+    s.users.length > 0 ||
+    s.items.length > 0 ||
+    s.messages.length > 0 ||
+    s.claims.length > 0 ||
+    s.feedbacks.length > 0 ||
+    s.queries.length > 0 ||
+    s.activityLogs.length > 0
+  );
+}
 
 function ensureStore() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(STORE_FILE)) {
-    fs.writeFileSync(STORE_FILE, JSON.stringify(DEFAULT_STORE, null, 2), "utf8");
+    if (fs.existsSync(BACKUP_FILE)) {
+      fs.copyFileSync(BACKUP_FILE, STORE_FILE);
+    } else {
+      fs.writeFileSync(STORE_FILE, JSON.stringify(DEFAULT_STORE, null, 2), "utf8");
+    }
   }
 }
 
@@ -54,23 +87,103 @@ function readStore() {
   ensureStore();
   try {
     const raw = fs.readFileSync(STORE_FILE, "utf8");
-    const parsed = JSON.parse(raw);
-    return {
-      users: Array.isArray(parsed.users) ? parsed.users : [],
-      items: Array.isArray(parsed.items) ? parsed.items : [],
-      messages: Array.isArray(parsed.messages) ? parsed.messages : [],
-      claims: Array.isArray(parsed.claims) ? parsed.claims : [],
-      feedbacks: Array.isArray(parsed.feedbacks) ? parsed.feedbacks : [],
-      queries: Array.isArray(parsed.queries) ? parsed.queries : [],
-    };
+    return normalizeStoreShape(JSON.parse(raw));
   } catch {
-    return { users: [], items: [], messages: [], claims: [], feedbacks: [], queries: [] };
+    try {
+      if (fs.existsSync(BACKUP_FILE)) {
+        const bakRaw = fs.readFileSync(BACKUP_FILE, "utf8");
+        const recovered = normalizeStoreShape(JSON.parse(bakRaw));
+        fs.writeFileSync(STORE_FILE, JSON.stringify(recovered, null, 2), "utf8");
+        return recovered;
+      }
+    } catch {
+      // fall through to clean store
+    }
+    return normalizeStoreShape(DEFAULT_STORE);
   }
 }
 
 function writeStore(data) {
   ensureStore();
-  fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), "utf8");
+  const normalized = normalizeStoreShape(data);
+  const serialized = JSON.stringify(normalized, null, 2);
+  fs.writeFileSync(TMP_STORE_FILE, serialized, "utf8");
+  fs.renameSync(TMP_STORE_FILE, STORE_FILE);
+  fs.writeFileSync(BACKUP_FILE, serialized, "utf8");
+
+  if (mongoReady) {
+    PortalSnapshot.findOneAndUpdate(
+      { key: "primary" },
+      { payload: normalized, updatedAt: new Date() },
+      { upsert: true, new: true }
+    ).catch((err) => {
+      console.warn("MongoDB snapshot sync warning:", err && err.message ? err.message : err);
+    });
+  }
+}
+
+// Optional MongoDB Connection (syncs persistent snapshot if configured)
+mongoose.set("bufferCommands", false);
+if (process.env.MONGO_URI) {
+  mongoose
+    .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 3000 })
+    .then(async () => {
+      mongoReady = true;
+      console.log("✅ MongoDB Connected");
+      try {
+        const doc = await PortalSnapshot.findOne({ key: "primary" }).lean();
+        const localStore = readStore();
+        if (doc && doc.payload) {
+          const remoteStore = normalizeStoreShape(doc.payload);
+          if (!storeHasAnyRecords(localStore) && storeHasAnyRecords(remoteStore)) {
+            writeStore(remoteStore);
+            console.log("♻️ Restored saved CampusRecovery data from MongoDB snapshot.");
+          } else if (storeHasAnyRecords(localStore) && !storeHasAnyRecords(remoteStore)) {
+            writeStore(localStore);
+          }
+        } else if (storeHasAnyRecords(localStore)) {
+          writeStore(localStore);
+        }
+      } catch (syncErr) {
+        console.warn("MongoDB startup sync warning:", syncErr && syncErr.message ? syncErr.message : syncErr);
+      }
+    })
+    .catch((error) =>
+      console.warn("MongoDB not connected — using persistent file store:", error.message)
+    );
+}
+
+function isOwnerUser(user) {
+  if (!user || !user.email) return false;
+  return String(user.email).trim().toLowerCase() === OWNER_EMAIL;
+}
+
+function recordActivity(store, entry) {
+  if (!store || typeof store !== "object") return;
+  if (!Array.isArray(store.activityLogs)) store.activityLogs = [];
+  const actor = entry.actorUser || null;
+  const actorName =
+    entry.actorName ||
+    (actor
+      ? [String(actor.firstName || "").trim(), String(actor.lastName || "").trim()].filter(Boolean).join(" ") || actor.name || "Student"
+      : "Campus Visitor");
+  const logEntry = {
+    id: `act_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    action: String(entry.action || "ACTIVITY"),
+    actorId: actor ? actor.id : String(entry.actorId || ""),
+    actorName,
+    actorEmail: actor ? actor.email : String(entry.actorEmail || ""),
+    actorPrn: actor ? actor.prn : String(entry.actorPrn || ""),
+    actorRole: actor ? (isOwnerUser(actor) ? "OWNER" : "STUDENT") : String(entry.actorRole || "VISITOR"),
+    targetType: String(entry.targetType || ""),
+    targetId: String(entry.targetId || ""),
+    summary: String(entry.summary || "").slice(0, 400),
+    createdAt: new Date().toISOString(),
+  };
+  store.activityLogs.unshift(logEntry);
+  if (store.activityLogs.length > 500) {
+    store.activityLogs = store.activityLogs.slice(0, 500);
+  }
 }
 
 // ===============================
@@ -138,6 +251,27 @@ function requireAuth(req, res, next) {
   next();
 }
 
+function requireOwner(req, res, next) {
+  const decoded = getOptionalAuthUser(req);
+  if (!decoded) {
+    return res.status(401).json({ success: false, message: "Please sign in first." });
+  }
+  const store = readStore();
+  const user = store.users.find((u) => u.id === decoded.uid);
+  if (!user) {
+    return res.status(401).json({ success: false, message: "Session expired." });
+  }
+  if (!isOwnerUser(user)) {
+    return res.status(403).json({
+      success: false,
+      message: "Owner access required. Only the app administrator can access this section.",
+    });
+  }
+  req.user = decoded;
+  req.ownerUser = user;
+  next();
+}
+
 // ===============================
 // Entry Page: Public Intro Website
 // ===============================
@@ -145,8 +279,29 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.use(express.static(__dirname, { index: false }));
-app.use("/css", express.static(__dirname, { index: false }));
+app.get("/manifest.webmanifest", (req, res) => {
+  res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+  res.sendFile(path.join(__dirname, "public", "manifest.webmanifest"));
+});
+
+app.get("/sw.js", (req, res) => {
+  res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Service-Worker-Allowed", "/");
+  res.sendFile(path.join(__dirname, "public", "sw.js"));
+});
+
+const staticCacheOptions = {
+  index: false,
+  setHeaders: (res, filePath) => {
+    if (/\.(html|js|css)$/i.test(filePath)) {
+      res.setHeader("Cache-Control", "no-cache");
+    }
+  },
+};
+app.use(express.static(path.join(__dirname, "public"), staticCacheOptions));
+app.use(express.static(__dirname, staticCacheOptions));
+app.use("/css", express.static(__dirname, staticCacheOptions));
 
 // ===============================
 // Health
@@ -158,6 +313,129 @@ app.get("/api/health", (req, res) => {
 // ===============================
 // Auth Routes (Multi-Student Accounts, Private Profile)
 // ===============================
+const registerOtpStore = new Map();
+
+app.post("/api/auth/register/request-code", async (req, res) => {
+  const { email, firstName, lastName, prn } = req.body || {};
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const cleanPrn = String(prn || "").trim().toUpperCase();
+  const displayName = [String(firstName || "").trim(), String(lastName || "").trim()].filter(Boolean).join(" ") || "Student";
+
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid Personal Email address first.",
+    });
+  }
+
+  const store = readStore();
+  const duplicate = store.users.find(
+    (u) => u.email === cleanEmail || (cleanPrn && u.prn === cleanPrn)
+  );
+  if (duplicate) {
+    return res.status(409).json({
+      success: false,
+      message: "An account with this Email or PRN already exists. Please sign in.",
+    });
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  registerOtpStore.set(cleanEmail, {
+    codeHash: hashResetOtp(cleanEmail, code),
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    attemptsLeft: 5,
+    verifiedToken: "",
+    verifiedExpiresAt: 0,
+  });
+
+  try {
+    const emailResult = await sendVerificationEmail(
+      cleanEmail,
+      displayName,
+      code,
+      "Account Registration"
+    );
+    if (!emailResult.sentViaEmail) {
+      registerOtpStore.delete(cleanEmail);
+      return res.status(503).json({
+        success: false,
+        code: "EMAIL_NOT_CONFIGURED",
+        message:
+          "Email service is not configured yet. Add GMAIL_USER and GMAIL_APP_PASSWORD (or RESEND_API_KEY) in Settings > Secrets.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      deliveryMode: "email",
+      message: `6-digit verification code sent to ${cleanEmail}. Check your Primary or Spam folder.`,
+    });
+  } catch (err) {
+    registerOtpStore.delete(cleanEmail);
+    console.error("Register email OTP error:", err && err.message ? err.message : err);
+    return res.status(502).json({
+      success: false,
+      message: formatEmailDeliveryError(err),
+    });
+  }
+});
+
+app.post("/api/auth/register/verify-code", (req, res) => {
+  const cleanEmail = String((req.body || {}).email || "").trim().toLowerCase();
+  const cleanCode = String((req.body || {}).code || "").trim();
+
+  if (!cleanEmail || !cleanCode) {
+    return res.status(400).json({
+      success: false,
+      message: "Personal Email and 6-digit verification code are required.",
+    });
+  }
+
+  const record = registerOtpStore.get(cleanEmail);
+  if (!record || !record.codeHash || Date.now() > record.expiresAt) {
+    if (record && Date.now() > record.expiresAt) registerOtpStore.delete(cleanEmail);
+    return res.status(400).json({
+      success: false,
+      message: "Verification code expired or not requested. Please click Send Email Code.",
+    });
+  }
+
+  if (record.attemptsLeft <= 0) {
+    registerOtpStore.delete(cleanEmail);
+    return res.status(429).json({
+      success: false,
+      message: "Too many invalid attempts. Please request a new verification code.",
+    });
+  }
+
+  const submittedHash = hashResetOtp(cleanEmail, cleanCode);
+  if (!timingSafeHexEqual(submittedHash, record.codeHash)) {
+    record.attemptsLeft -= 1;
+    if (record.attemptsLeft <= 0) {
+      registerOtpStore.delete(cleanEmail);
+      return res.status(429).json({
+        success: false,
+        message: "Too many invalid attempts. Please request a new verification code.",
+      });
+    }
+    return res.status(400).json({
+      success: false,
+      message: `Invalid verification code. ${record.attemptsLeft} attempt(s) remaining.`,
+    });
+  }
+
+  const verifiedToken = crypto.randomBytes(24).toString("hex");
+  record.codeHash = "";
+  record.verifiedToken = verifiedToken;
+  record.verifiedExpiresAt = Date.now() + 15 * 60 * 1000;
+
+  return res.json({
+    success: true,
+    emailVerificationToken: verifiedToken,
+    message: "Email verified! You can now create your account.",
+  });
+});
+
 app.post("/api/auth/register", (req, res) => {
   const {
     firstName,
@@ -176,13 +454,14 @@ app.post("/api/auth/register", (req, res) => {
     email,
     password,
     useDefaultPassword,
+    emailVerificationToken,
   } = req.body || {};
 
   const cleanFirst = String(firstName || "").trim();
   const cleanMiddle = String(middleName || "").trim();
   const cleanLast = String(lastName || "").trim();
   const fullName =
-    [cleanFirst, cleanMiddle, cleanLast].filter(Boolean).join(" ") ||
+    [cleanFirst, cleanLast].filter(Boolean).join(" ") ||
     String(name || "").trim();
 
   const cleanCollege = String(collegeName || "").trim();
@@ -197,9 +476,11 @@ app.post("/api/auth/register", (req, res) => {
   const cleanEmail = String(email || "").trim().toLowerCase();
   const usingDefaultPw = Boolean(useDefaultPassword);
   const cleanPassword = usingDefaultPw ? "1234" : String(password || "");
+  const cleanVerifyToken = String(emailVerificationToken || "").trim();
 
   if (
     !cleanFirst ||
+    !cleanMiddle ||
     !cleanLast ||
     !cleanCollege ||
     !cleanCountry ||
@@ -215,7 +496,21 @@ app.post("/api/auth/register", (req, res) => {
     return res.status(400).json({
       success: false,
       message:
-        "First Name, Last Name, College Name, Country, State, City, Roll No., PRN No., Mobile No., Department, College Email, and Password are required.",
+        "First Name, Middle Name, Last Name, College Name, Country, State, City, Roll No., PRN No., Mobile No., Department, Personal Email, and Password are required.",
+    });
+  }
+
+  const otpRecord = registerOtpStore.get(cleanEmail);
+  if (
+    !cleanVerifyToken ||
+    !otpRecord ||
+    !otpRecord.verifiedToken ||
+    Date.now() > otpRecord.verifiedExpiresAt ||
+    !timingSafeHexEqual(cleanVerifyToken, otpRecord.verifiedToken)
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "Please verify your Personal Email with the 6-digit code before creating an account.",
     });
   }
 
@@ -253,12 +548,21 @@ app.post("/api/auth/register", (req, res) => {
     department: cleanDept,
     year: cleanYear,
     email: cleanEmail,
+    emailVerified: true,
     passwordHash: hashPassword(cleanPassword),
     createdAt: new Date().toISOString(),
   };
 
   store.users.push(newUser);
+  recordActivity(store, {
+    action: "ACCOUNT_CREATED",
+    actorUser: newUser,
+    targetType: "USER",
+    targetId: newUser.id,
+    summary: `${fullName} (${cleanDept}, PRN: ${cleanPrn}) created a new account.`,
+  });
   writeStore(store);
+  registerOtpStore.delete(cleanEmail);
 
   const token = signToken({ uid: newUser.id });
   return res.status(201).json({
@@ -276,7 +580,7 @@ app.post("/api/auth/login", (req, res) => {
   if (!lookup || !cleanPassword) {
     return res.status(400).json({
       success: false,
-      message: "College Email/PRN/Roll No. and Password are required.",
+      message: "Personal Email/PRN/Roll No. and Password are required.",
     });
   }
 
@@ -293,6 +597,15 @@ app.post("/api/auth/login", (req, res) => {
       message: "Invalid Email/PRN/Roll No. or password.",
     });
   }
+
+  recordActivity(store, {
+    action: "SIGN_IN",
+    actorUser: user,
+    targetType: "USER",
+    targetId: user.id,
+    summary: `${user.name || user.email} signed into CampusRecovery.`,
+  });
+  writeStore(store);
 
   const token = signToken({ uid: user.id });
   return res.json({
@@ -312,34 +625,489 @@ app.get("/api/auth/session", requireAuth, (req, res) => {
   return res.json({ success: true, authenticated: true });
 });
 
+function buildSafeUserProfile(user) {
+  const displayFullName =
+    [String(user.firstName || "").trim(), String(user.lastName || "").trim()]
+      .filter(Boolean)
+      .join(" ") || String(user.name || "").trim();
+
+  return {
+    id: user.id,
+    name: displayFullName,
+    firstName: user.firstName || "",
+    middleName: user.middleName || "",
+    lastName: user.lastName || "",
+    prn: user.prn || "",
+    rollNo: user.rollNo || "",
+    department: user.department || "",
+    year: user.year || "",
+    mobileNo: user.mobileNo || "",
+    email: user.email || "",
+    emailVerified: Boolean(user.emailVerified),
+    collegeName: user.collegeName || "",
+    country: user.country || "",
+    state: user.state || "",
+    city: user.city || "",
+    dob: user.dob || "",
+    gender: user.gender || "",
+    bloodGroup: user.bloodGroup || "",
+    address: user.address || "",
+    emergencyContact: user.emergencyContact || "",
+    bio: user.bio || "",
+    avatarUrl: user.avatarUrl || "",
+    createdAt: user.createdAt || "",
+    rewardPoints: Number(user.rewardPoints) || 0,
+    returnsCount: Number(user.returnsCount) || 0,
+    badgeTargetPoints: 200,
+    badgeEarned: (Number(user.rewardPoints) || 0) >= 200,
+    isOwner: isOwnerUser(user),
+    role: isOwnerUser(user) ? "OWNER" : "STUDENT",
+  };
+}
+
 app.get("/api/auth/me", requireAuth, (req, res) => {
   const store = readStore();
   const user = store.users.find((u) => u.id === req.user.uid);
   if (!user) {
     return res.status(401).json({ success: false, message: "Session expired." });
   }
-  // Return signed-in user's own account info only (never exposed to other students)
   return res.json({
     success: true,
-    user: {
-      id: user.id,
-      name: user.name,
-      firstName: user.firstName || "",
-      lastName: user.lastName || "",
-      prn: user.prn || "",
-      rollNo: user.rollNo || "",
-      department: user.department || "",
-      year: user.year || "",
-      mobileNo: user.mobileNo || "",
-      email: user.email || "",
-      collegeName: user.collegeName || "",
-      rewardPoints: Number(user.rewardPoints) || 0,
-      returnsCount: Number(user.returnsCount) || 0,
-      badgeTargetPoints: 200,
-      badgeEarned: (Number(user.rewardPoints) || 0) >= 200,
-    },
+    user: buildSafeUserProfile(user),
   });
 });
+
+app.patch("/api/auth/me", requireAuth, (req, res) => {
+  const store = readStore();
+  const userIndex = store.users.findIndex((u) => u.id === req.user.uid);
+  if (userIndex === -1) {
+    return res.status(401).json({ success: false, message: "Session expired." });
+  }
+
+  const current = store.users[userIndex];
+  const body = req.body || {};
+
+  // Handle direct profile picture update/removal cleanly
+  let nextAvatar = current.avatarUrl || "";
+  if (body.avatarUrl !== undefined) {
+    const rawAvatar = String(body.avatarUrl || "").trim();
+    if (!rawAvatar) {
+      nextAvatar = "";
+    } else if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(rawAvatar) && rawAvatar.length <= 650000) {
+      nextAvatar = rawAvatar;
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "Profile picture must be a valid JPG, PNG, or WEBP image under 450 KB.",
+      });
+    }
+  }
+
+  const keys = Object.keys(body);
+  if (keys.length === 1 && keys[0] === "avatarUrl") {
+    const avatarUpdatedUser = {
+      ...current,
+      avatarUrl: nextAvatar,
+      updatedAt: new Date().toISOString(),
+    };
+    store.users[userIndex] = avatarUpdatedUser;
+    recordActivity(store, {
+      action: "AVATAR_UPDATED",
+      actorUser: avatarUpdatedUser,
+      targetType: "USER",
+      targetId: avatarUpdatedUser.id,
+      summary: `${avatarUpdatedUser.name || avatarUpdatedUser.email} ${nextAvatar ? "updated" : "removed"} profile picture.`,
+    });
+    writeStore(store);
+    return res.json({
+      success: true,
+      message: nextAvatar ? "Profile picture updated!" : "Profile picture removed.",
+      user: buildSafeUserProfile(avatarUpdatedUser),
+    });
+  }
+
+  const cleanFirst = String(body.firstName !== undefined ? body.firstName : current.firstName || "").trim();
+  const cleanMiddle = String(body.middleName !== undefined ? body.middleName : current.middleName || "").trim();
+  const cleanLast = String(body.lastName !== undefined ? body.lastName : current.lastName || "").trim();
+  const cleanEmail = String(body.email !== undefined ? body.email : current.email || "").trim().toLowerCase();
+  const cleanMobile = String(body.mobileNo !== undefined ? body.mobileNo : current.mobileNo || "").trim();
+  const cleanCollege = String(body.collegeName !== undefined ? body.collegeName : current.collegeName || "").trim();
+  const cleanCountry = String(body.country !== undefined ? body.country : current.country || "").trim();
+  const cleanState = String(body.state !== undefined ? body.state : current.state || "").trim();
+  const cleanCity = String(body.city !== undefined ? body.city : current.city || "").trim();
+  const cleanDept = String(body.department !== undefined ? body.department : current.department || "").trim();
+  const cleanYear = String(body.year !== undefined ? body.year : current.year || "").trim();
+  const cleanPrn = String(body.prn !== undefined ? body.prn : current.prn || "").trim().toUpperCase();
+  const cleanRollNo = String(body.rollNo !== undefined ? body.rollNo : current.rollNo || "").trim().toUpperCase();
+  const cleanDob = String(body.dob !== undefined ? body.dob : current.dob || "").trim();
+  const cleanGender = String(body.gender !== undefined ? body.gender : current.gender || "").trim();
+  const cleanBlood = String(body.bloodGroup !== undefined ? body.bloodGroup : current.bloodGroup || "").trim();
+  const cleanAddress = String(body.address !== undefined ? body.address : current.address || "").trim();
+  const cleanEmergency = String(body.emergencyContact !== undefined ? body.emergencyContact : current.emergencyContact || "").trim();
+  const cleanBio = String(body.bio !== undefined ? body.bio : current.bio || "").trim();
+
+  if (
+    !cleanFirst ||
+    !cleanMiddle ||
+    !cleanLast ||
+    !cleanEmail ||
+    !cleanMobile ||
+    !cleanCollege ||
+    !cleanCountry ||
+    !cleanState ||
+    !cleanCity ||
+    !cleanDept ||
+    !cleanPrn ||
+    !cleanRollNo
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "First Name, Middle Name, Last Name, Email, Mobile No., College Name, Country, State, City, Department, PRN No., and Roll No. are required.",
+    });
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid Personal Email address.",
+    });
+  }
+
+  const duplicate = store.users.find(
+    (u) => u.id !== current.id && (u.email === cleanEmail || (cleanPrn && u.prn === cleanPrn))
+  );
+  if (duplicate) {
+    return res.status(409).json({
+      success: false,
+      message: "Another account already uses this Email or PRN No.",
+    });
+  }
+
+  const displayFullName = [cleanFirst, cleanLast].filter(Boolean).join(" ");
+  const updatedUser = {
+    ...current,
+    firstName: cleanFirst,
+    middleName: cleanMiddle,
+    lastName: cleanLast,
+    name: displayFullName,
+    email: cleanEmail,
+    mobileNo: cleanMobile,
+    collegeName: cleanCollege,
+    country: cleanCountry,
+    state: cleanState,
+    city: cleanCity,
+    department: cleanDept,
+    year: cleanYear,
+    prn: cleanPrn,
+    rollNo: cleanRollNo,
+    dob: cleanDob,
+    gender: cleanGender,
+    bloodGroup: cleanBlood,
+    address: cleanAddress,
+    emergencyContact: cleanEmergency,
+    bio: cleanBio,
+    avatarUrl: nextAvatar,
+    updatedAt: new Date().toISOString(),
+  };
+
+  store.users[userIndex] = updatedUser;
+  recordActivity(store, {
+    action: "PROFILE_UPDATED",
+    actorUser: updatedUser,
+    targetType: "USER",
+    targetId: updatedUser.id,
+    summary: `${displayFullName} updated personal profile information.`,
+  });
+  writeStore(store);
+
+  return res.json({
+    success: true,
+    message: "Personal information updated successfully.",
+    user: buildSafeUserProfile(updatedUser),
+  });
+});
+
+// ===============================
+// Email OTP Store & Real Mail Delivery
+// ===============================
+const passwordResetStore = new Map();
+
+function hashResetOtp(email, code) {
+  return crypto
+    .createHmac("sha256", TOKEN_SECRET)
+    .update(`${String(email).toLowerCase()}:${String(code)}`)
+    .digest("hex");
+}
+
+function timingSafeHexEqual(a, b) {
+  const bufA = Buffer.from(String(a || ""), "utf8");
+  const bufB = Buffer.from(String(b || ""), "utf8");
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function getEmailProviderConfig() {
+  const resendKey = String(process.env.RESEND_API_KEY || "").trim();
+  if (resendKey) {
+    return { configured: true, provider: "resend" };
+  }
+
+  const sendgridKey = String(process.env.SENDGRID_API_KEY || "").trim();
+  if (sendgridKey) {
+    return { configured: true, provider: "sendgrid" };
+  }
+
+  const brevoKey = String(process.env.BREVO_API_KEY || "").trim();
+  if (brevoKey) {
+    return { configured: true, provider: "brevo" };
+  }
+
+  const smtpUrl = String(process.env.SMTP_URL || "").trim();
+  if (smtpUrl) {
+    return { configured: true, provider: "smtp" };
+  }
+
+  const host = String(process.env.SMTP_HOST || "").trim();
+  const gmailUserEnv = String(process.env.GMAIL_USER || "").trim();
+  const user = String(gmailUserEnv || process.env.SMTP_USER || process.env.EMAIL_USER || "").trim();
+  const rawPass = String(
+    process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.EMAIL_PASS || ""
+  ).trim();
+  const isGmail = !host && (Boolean(gmailUserEnv) || /@gmail\.com$|@googlemail\.com$/i.test(user));
+
+  if (user && rawPass && (host || isGmail)) {
+    return { configured: true, provider: isGmail ? "gmail" : "smtp" };
+  }
+
+  return { configured: false, provider: "none" };
+}
+
+async function sendVerificationEmail(toEmail, userName, code, purposeLabel = "Password Reset") {
+  const safeName = String(userName || "Student").replace(/[<>&"]/g, "");
+  const safePurpose = String(purposeLabel || "Email Verification").replace(/[<>&"]/g, "");
+  const subject = `CampusRecovery ${safePurpose} Verification Code: ${code}`;
+  const textBody = `Hello ${userName || "Student"},\n\nYour CampusRecovery ${purposeLabel.toLowerCase()} verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not request this, please ignore this email.\n`;
+  const htmlBody = `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
+        <h2 style="margin: 0 0 8px; color: #0F172A;">CampusRecovery ${safePurpose}</h2>
+        <p style="color: #475569; font-size: 14px;">Hello ${safeName},</p>
+        <p style="color: #475569; font-size: 14px;">Enter the 6-digit verification code below to verify your email address. This code expires in <strong>10 minutes</strong>.</p>
+        <div style="margin: 20px 0; padding: 14px 20px; background: #F1F5F9; border-radius: 8px; font-size: 28px; font-weight: 700; letter-spacing: 6px; text-align: center; color: #1E40AF;">
+          ${code}
+        </div>
+        <p style="color: #64748B; font-size: 12px;">If you did not request this verification code, you can safely ignore this email.</p>
+      </div>
+    `;
+
+  // 1. Resend HTTPS API
+  const resendKey = String(process.env.RESEND_API_KEY || "").trim();
+  if (resendKey) {
+    const resendFrom = String(
+      process.env.RESEND_FROM || process.env.SMTP_FROM || "CampusRecovery <onboarding@resend.dev>"
+    ).trim();
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: resendFrom,
+        to: [toEmail],
+        subject,
+        text: textBody,
+        html: htmlBody,
+      }),
+    });
+    if (!r.ok) {
+      const errText = await r.text();
+      throw new Error(`Resend API error (${r.status}): ${errText}`);
+    }
+    return { sentViaEmail: true, provider: "resend" };
+  }
+
+  // 2. SendGrid HTTPS API
+  const sendgridKey = String(process.env.SENDGRID_API_KEY || "").trim();
+  if (sendgridKey) {
+    const fromEmail = String(process.env.SMTP_FROM || process.env.SENDGRID_FROM || "no-reply@campusrecovery.edu").trim();
+    const r = await fetch("https://api.sendgrid.com/v3/mail/send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${sendgridKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        personalizations: [{ to: [{ email: toEmail }] }],
+        from: { email: fromEmail, name: "CampusRecovery Security" },
+        subject,
+        content: [
+          { type: "text/plain", value: textBody },
+          { type: "text/html", value: htmlBody },
+        ],
+      }),
+    });
+    if (!r.ok) {
+      const errText = await r.text();
+      throw new Error(`SendGrid API error (${r.status}): ${errText}`);
+    }
+    return { sentViaEmail: true, provider: "sendgrid" };
+  }
+
+  // 3. Brevo (Sendinblue) HTTPS API
+  const brevoKey = String(process.env.BREVO_API_KEY || "").trim();
+  if (brevoKey) {
+    const fromEmail = String(process.env.SMTP_FROM || process.env.BREVO_FROM || "no-reply@campusrecovery.edu").trim();
+    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": brevoKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { email: fromEmail, name: "CampusRecovery Security" },
+        to: [{ email: toEmail }],
+        subject,
+        textContent: textBody,
+        htmlContent: htmlBody,
+      }),
+    });
+    if (!r.ok) {
+      const errText = await r.text();
+      throw new Error(`Brevo API error (${r.status}): ${errText}`);
+    }
+    return { sentViaEmail: true, provider: "brevo" };
+  }
+
+  // 4. SMTP_URL or Gmail App Password / Custom SMTP via Nodemailer
+  const smtpUrl = String(process.env.SMTP_URL || "").trim();
+  const host = String(process.env.SMTP_HOST || "").trim();
+  const gmailUserEnv = String(process.env.GMAIL_USER || "").trim();
+  const user = String(gmailUserEnv || process.env.SMTP_USER || process.env.EMAIL_USER || "").trim();
+  const rawPass = String(
+    process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.EMAIL_PASS || ""
+  ).trim();
+  const isGmail = !host && !smtpUrl && (Boolean(gmailUserEnv) || /@gmail\.com$|@googlemail\.com$/i.test(user));
+  const pass = isGmail ? rawPass.replace(/\s+/g, "") : rawPass;
+  const port = Number(process.env.SMTP_PORT || 587);
+  const from = String(process.env.SMTP_FROM || user || "no-reply@campusrecovery.edu").trim();
+
+  let transporter;
+  if (smtpUrl) {
+    transporter = nodemailer.createTransport(smtpUrl);
+  } else {
+    if (!user || !pass || (!host && !isGmail)) {
+      return { sentViaEmail: false };
+    }
+    transporter = nodemailer.createTransport(
+      isGmail
+        ? {
+            host: "smtp.gmail.com",
+            port: 465,
+            secure: true,
+            auth: { user, pass },
+            connectionTimeout: 10000,
+            greetingTimeout: 10000,
+          }
+        : {
+            host,
+            port,
+            secure: port === 465,
+            auth: { user, pass },
+            connectionTimeout: 10000,
+            greetingTimeout: 10000,
+          }
+    );
+  }
+
+  await transporter.sendMail({
+    from: `"CampusRecovery Security" <${from}>`,
+    to: toEmail,
+    subject,
+    text: textBody,
+    html: htmlBody,
+  });
+
+  return { sentViaEmail: true, provider: isGmail ? "gmail" : "smtp" };
+}
+
+function formatEmailDeliveryError(err) {
+  const msg = String((err && err.message) || "");
+  if (/535|Username and Password not accepted|Invalid login|EAUTH/i.test(msg)) {
+    return "Gmail rejected the SMTP login. Make sure GMAIL_APP_PASSWORD is a 16-character Google App Password (with 2-Step Verification enabled), not your regular Gmail login password.";
+  }
+  if (/Resend API error \(403\)/i.test(msg)) {
+    return "Resend sandbox restriction: with onboarding@resend.dev, you can only email your own verified Resend account email unless you verify a domain.";
+  }
+  return "Email delivery failed. Please verify your email secrets (GMAIL_USER & GMAIL_APP_PASSWORD, or RESEND_API_KEY) in Settings > Secrets.";
+}
+
+app.get("/api/auth/email-status", (req, res) => {
+  const status = getEmailProviderConfig();
+  res.json({ success: true, configured: status.configured, provider: status.provider });
+});
+
+async function issueEmailOtp(cleanEmail, userName, purposeLabel) {
+  const code = String(crypto.randomInt(100000, 1000000));
+  passwordResetStore.set(cleanEmail, {
+    codeHash: hashResetOtp(cleanEmail, code),
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    attemptsLeft: 5,
+    resetToken: "",
+    resetExpiresAt: 0,
+  });
+
+  const emailResult = await sendVerificationEmail(cleanEmail, userName, code, purposeLabel);
+  if (!emailResult.sentViaEmail) {
+    passwordResetStore.delete(cleanEmail);
+    return { ok: false, unconfigured: true };
+  }
+  return { ok: true, provider: emailResult.provider };
+}
+
+function verifyEmailOtp(cleanEmail, cleanCode) {
+  const record = passwordResetStore.get(cleanEmail);
+  if (!record || !record.codeHash || Date.now() > record.expiresAt) {
+    if (record && Date.now() > record.expiresAt) passwordResetStore.delete(cleanEmail);
+    return {
+      ok: false,
+      status: 400,
+      message: "Verification code expired or not requested. Please request a new code.",
+    };
+  }
+
+  if (record.attemptsLeft <= 0) {
+    passwordResetStore.delete(cleanEmail);
+    return {
+      ok: false,
+      status: 429,
+      message: "Too many invalid attempts. Please request a new verification code.",
+    };
+  }
+
+  const submittedHash = hashResetOtp(cleanEmail, cleanCode);
+  if (!timingSafeHexEqual(submittedHash, record.codeHash)) {
+    record.attemptsLeft -= 1;
+    if (record.attemptsLeft <= 0) {
+      passwordResetStore.delete(cleanEmail);
+      return {
+        ok: false,
+        status: 429,
+        message: "Too many invalid attempts. Please request a new verification code.",
+      };
+    }
+    return {
+      ok: false,
+      status: 400,
+      message: `Invalid verification code. ${record.attemptsLeft} attempt(s) remaining.`,
+    };
+  }
+
+  const verifiedToken = crypto.randomBytes(24).toString("hex");
+  record.codeHash = "";
+  record.resetToken = verifiedToken;
+  record.resetExpiresAt = Date.now() + 10 * 60 * 1000;
+  return { ok: true, token: verifiedToken };
+}
 
 app.post("/api/auth/change-password", requireAuth, (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
@@ -369,11 +1137,18 @@ app.post("/api/auth/change-password", requireAuth, (req, res) => {
   if (!verifyPassword(cur, user.passwordHash)) {
     return res.status(400).json({
       success: false,
-      message: "Current password is incorrect.",
+      message: "Current password is incorrect. If you forgot it, click Forgot Password.",
     });
   }
 
   user.passwordHash = hashPassword(nextPw);
+  recordActivity(store, {
+    action: "PASSWORD_CHANGED",
+    actorUser: user,
+    targetType: "USER",
+    targetId: user.id,
+    summary: `${user.name || user.email} changed account password.`,
+  });
   writeStore(store);
 
   return res.json({
@@ -382,108 +1157,12 @@ app.post("/api/auth/change-password", requireAuth, (req, res) => {
   });
 });
 
-// ===============================
-// Forgot Password (Email Verification Code -> Verify -> Reset Password)
-// ===============================
-const passwordResetStore = new Map();
-
-function hashResetOtp(email, code) {
-  return crypto
-    .createHmac("sha256", TOKEN_SECRET)
-    .update(`${String(email).toLowerCase()}:${String(code)}`)
-    .digest("hex");
-}
-
-function timingSafeHexEqual(a, b) {
-  const bufA = Buffer.from(String(a || ""), "utf8");
-  const bufB = Buffer.from(String(b || ""), "utf8");
-  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-async function sendPasswordResetEmail(toEmail, userName, code) {
-  const safeName = String(userName || "Student").replace(/[<>&"]/g, "");
-  const subject = "CampusRecovery Password Reset Verification Code";
-  const textBody = `Hello ${userName || "Student"},\n\nYour CampusRecovery password reset verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not request a password reset, please ignore this email.\n`;
-  const htmlBody = `
-      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px;">
-        <h2 style="margin: 0 0 8px; color: #0F172A;">CampusRecovery Password Reset</h2>
-        <p style="color: #475569; font-size: 14px;">Hello ${safeName},</p>
-        <p style="color: #475569; font-size: 14px;">Use the verification code below to reset your password. This code expires in <strong>10 minutes</strong>.</p>
-        <div style="margin: 20px 0; padding: 14px 20px; background: #F1F5F9; border-radius: 8px; font-size: 28px; font-weight: 700; letter-spacing: 6px; text-align: center; color: #1E40AF;">
-          ${code}
-        </div>
-        <p style="color: #64748B; font-size: 12px;">If you did not request this, you can safely ignore this email.</p>
-      </div>
-    `;
-
-  // 1. Optional Resend HTTPS API (easiest single-key delivery)
-  const resendKey = String(process.env.RESEND_API_KEY || "").trim();
-  if (resendKey) {
-    const resendFrom = String(
-      process.env.RESEND_FROM || process.env.SMTP_FROM || "CampusRecovery <onboarding@resend.dev>"
-    ).trim();
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: resendFrom,
-        to: [toEmail],
-        subject,
-        text: textBody,
-        html: htmlBody,
-      }),
-    });
-    if (!r.ok) {
-      const errText = await r.text();
-      throw new Error(`Resend API error (${r.status}): ${errText}`);
-    }
-    return { sentViaEmail: true, provider: "resend" };
-  }
-
-  // 2. Gmail App Password or Custom SMTP via Nodemailer
-  const host = String(process.env.SMTP_HOST || "").trim();
-  const user = String(process.env.GMAIL_USER || process.env.SMTP_USER || "").trim();
-  const rawPass = String(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || "").trim();
-  const pass = /@gmail\.com$|@googlemail\.com$/i.test(user) || !host ? rawPass.replace(/\s+/g, "") : rawPass;
-  const port = Number(process.env.SMTP_PORT || 587);
-  const from = String(process.env.SMTP_FROM || user || "no-reply@campusrecovery.edu").trim();
-
-  if (!user || !pass) {
-    return { sentViaEmail: false };
-  }
-
-  const isGmail = !host && /@gmail\.com$|@googlemail\.com$/i.test(user);
-  if (!host && !isGmail) {
-    return { sentViaEmail: false };
-  }
-
-  const transporter = nodemailer.createTransport(
-    isGmail
-      ? { service: "gmail", auth: { user, pass } }
-      : { host, port, secure: port === 465, auth: { user, pass } }
-  );
-
-  await transporter.sendMail({
-    from: `"CampusRecovery Security" <${from}>`,
-    to: toEmail,
-    subject,
-    text: textBody,
-    html: htmlBody,
-  });
-
-  return { sentViaEmail: true, provider: isGmail ? "gmail" : "smtp" };
-}
-
 app.post("/api/auth/forgot-password/request", async (req, res) => {
   const cleanEmail = String((req.body || {}).email || "").trim().toLowerCase();
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     return res.status(400).json({
       success: false,
-      message: "Please enter a valid College Email address.",
+      message: "Please enter a valid Personal Email address.",
     });
   }
 
@@ -492,41 +1171,31 @@ app.post("/api/auth/forgot-password/request", async (req, res) => {
   if (!user) {
     return res.status(404).json({
       success: false,
-      message: "No account found with that College Email address.",
+      message: "No account found with that Personal Email address.",
     });
   }
 
-  const code = String(crypto.randomInt(100000, 1000000));
-  passwordResetStore.set(cleanEmail, {
-    codeHash: hashResetOtp(cleanEmail, code),
-    expiresAt: Date.now() + 10 * 60 * 1000,
-    attemptsLeft: 5,
-    resetToken: "",
-    resetExpiresAt: 0,
-  });
-
   try {
-    const emailResult = await sendPasswordResetEmail(cleanEmail, user.name, code);
-    if (emailResult.sentViaEmail) {
-      return res.json({
-        success: true,
-        deliveryMode: "email",
-        message: "Verification code sent directly to your email inbox. Please check your Primary or Spam folder.",
+    const result = await issueEmailOtp(cleanEmail, user.name, "Forgot Password Verification");
+    if (!result.ok && result.unconfigured) {
+      return res.status(503).json({
+        success: false,
+        code: "EMAIL_NOT_CONFIGURED",
+        message:
+          "Email service is not configured yet. Add GMAIL_USER and GMAIL_APP_PASSWORD (or RESEND_API_KEY) in Settings > Secrets so the 6-digit code arrives directly in your email inbox.",
       });
     }
 
     return res.json({
       success: true,
-      deliveryMode: "preview",
-      previewCode: code,
-      message:
-        "Real Gmail/Email delivery ke liye Settings > Secrets me GMAIL_USER aur GMAIL_APP_PASSWORD (ya RESEND_API_KEY) add karein. Abhi testing ke liye upar Preview Code use kar sakte hain.",
+      deliveryMode: "email",
+      message: `6-digit verification code sent to ${cleanEmail}. Check your Primary or Spam folder.`,
     });
   } catch (err) {
     console.error("Password reset email error:", err && err.message ? err.message : err);
     return res.status(502).json({
       success: false,
-      message: "Email delivery failed. Please verify GMAIL_APP_PASSWORD / SMTP / RESEND_API_KEY credentials in Settings > Secrets.",
+      message: formatEmailDeliveryError(err),
     });
   }
 });
@@ -538,52 +1207,19 @@ app.post("/api/auth/forgot-password/verify", (req, res) => {
   if (!cleanEmail || !cleanCode) {
     return res.status(400).json({
       success: false,
-      message: "College Email and 6-digit verification code are required.",
+      message: "Personal Email and 6-digit verification code are required.",
     });
   }
 
-  const record = passwordResetStore.get(cleanEmail);
-  if (!record || !record.codeHash || Date.now() > record.expiresAt) {
-    if (record && Date.now() > record.expiresAt) passwordResetStore.delete(cleanEmail);
-    return res.status(400).json({
-      success: false,
-      message: "Verification code expired or not requested. Please request a new code.",
-    });
+  const verified = verifyEmailOtp(cleanEmail, cleanCode);
+  if (!verified.ok) {
+    return res.status(verified.status).json({ success: false, message: verified.message });
   }
-
-  if (record.attemptsLeft <= 0) {
-    passwordResetStore.delete(cleanEmail);
-    return res.status(429).json({
-      success: false,
-      message: "Too many invalid attempts. Please request a new verification code.",
-    });
-  }
-
-  const submittedHash = hashResetOtp(cleanEmail, cleanCode);
-  if (!timingSafeHexEqual(submittedHash, record.codeHash)) {
-    record.attemptsLeft -= 1;
-    if (record.attemptsLeft <= 0) {
-      passwordResetStore.delete(cleanEmail);
-      return res.status(429).json({
-        success: false,
-        message: "Too many invalid attempts. Please request a new verification code.",
-      });
-    }
-    return res.status(400).json({
-      success: false,
-      message: `Invalid verification code. ${record.attemptsLeft} attempt(s) remaining.`,
-    });
-  }
-
-  const resetToken = crypto.randomBytes(24).toString("hex");
-  record.codeHash = "";
-  record.resetToken = resetToken;
-  record.resetExpiresAt = Date.now() + 10 * 60 * 1000;
 
   return res.json({
     success: true,
-    resetToken,
-    message: "Code verified! You can now set your new password.",
+    resetToken: verified.token,
+    message: "Email verified! Enter your new password below.",
   });
 });
 
@@ -595,7 +1231,7 @@ app.post("/api/auth/forgot-password/reset", (req, res) => {
   if (!cleanEmail || !cleanToken || !nextPw) {
     return res.status(400).json({
       success: false,
-      message: "Email, verification session, and new password are required.",
+      message: "Email verification and new password are required.",
     });
   }
 
@@ -615,7 +1251,7 @@ app.post("/api/auth/forgot-password/reset", (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Verification session expired or invalid. Please verify your email code again.",
+      message: "Email verification expired or invalid. Please verify your email code again.",
     });
   }
 
@@ -630,12 +1266,19 @@ app.post("/api/auth/forgot-password/reset", (req, res) => {
   }
 
   user.passwordHash = hashPassword(nextPw);
+  recordActivity(store, {
+    action: "PASSWORD_RESET",
+    actorUser: user,
+    targetType: "USER",
+    targetId: user.id,
+    summary: `${user.name || user.email} reset password via email OTP verification.`,
+  });
   writeStore(store);
   passwordResetStore.delete(cleanEmail);
 
   return res.json({
     success: true,
-    message: "Password reset successfully! You can now sign in with your new password.",
+    message: "Password updated successfully! You can now sign in with your new password.",
   });
 });
 
@@ -712,8 +1355,12 @@ app.post("/api/messages", requireAuth, (req, res) => {
   }
 
   const store = readStore();
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
   const msg = {
     id: `msg_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    userId: actor ? actor.id : req.user.uid,
+    authorName: actor ? actor.name : "Student",
+    authorEmail: actor ? actor.email : "",
     tag: cleanTag,
     location: cleanLocation || "Campus",
     text: cleanText,
@@ -725,6 +1372,13 @@ app.post("/api/messages", requireAuth, (req, res) => {
   if (store.messages.length > 200) {
     store.messages = store.messages.slice(0, 200);
   }
+  recordActivity(store, {
+    action: "BROADCAST_POSTED",
+    actorUser: actor,
+    targetType: "MESSAGE",
+    targetId: msg.id,
+    summary: `${actor ? actor.name : "Student"} posted a ${cleanTag} at ${cleanLocation || "Campus"}: "${cleanText.slice(0, 90)}"`,
+  });
   writeStore(store);
 
   return res.status(201).json({
@@ -749,8 +1403,9 @@ app.post("/api/messages/:id/ack", requireAuth, (req, res) => {
 // ===============================
 // Lost & Found Items (Separate Queries & Reports + Privacy Masking)
 // ===============================
-function sanitizeItemForViewer(item, viewerUid) {
+function sanitizeItemForViewer(item, viewerUid, isOwner = false) {
   const isMine = Boolean(viewerUid && item.reporterId && item.reporterId === viewerUid);
+  const fullAccess = isMine || Boolean(isOwner);
   const hasPrivateVerification = Boolean(
     item.privateDetails ||
       (item.cashDeclaration &&
@@ -760,7 +1415,7 @@ function sanitizeItemForViewer(item, viewerUid) {
   );
 
   const safeDescription =
-    !isMine && item.hidePublicDetails
+    !fullAccess && item.hidePublicDetails
       ? "Details hidden to protect owner verification. Only Campus Admin and the reporter can view full details."
       : item.description;
 
@@ -784,11 +1439,12 @@ function sanitizeItemForViewer(item, viewerUid) {
     createdAt: item.createdAt,
   };
 
-  if (isMine) {
+  if (fullAccess) {
     out.handoverToken = item.handoverToken || "";
     out.privateDetails = item.privateDetails || "";
     out.cashDeclaration = item.cashDeclaration || null;
     out.feedbackSubmitted = Boolean(item.feedbackSubmitted);
+    out.contact = item.contact || "";
   }
 
   return out;
@@ -798,9 +1454,11 @@ app.get("/api/lost", (req, res) => {
   const store = readStore();
   const auth = getOptionalAuthUser(req);
   const viewerUid = auth ? auth.uid : null;
+  const viewerUser = viewerUid ? store.users.find((u) => u.id === viewerUid) : null;
+  const owner = isOwnerUser(viewerUser);
   const items = store.items
     .filter((i) => i.type === "LOST")
-    .map((i) => sanitizeItemForViewer(i, viewerUid));
+    .map((i) => sanitizeItemForViewer(i, viewerUid, owner));
   res.json({ success: true, items });
 });
 
@@ -864,12 +1522,20 @@ app.post("/api/lost", (req, res) => {
   if (store.messages.length > 200) {
     store.messages = store.messages.slice(0, 200);
   }
+  recordActivity(store, {
+    action: "LOST_REPORT_CREATED",
+    actorUser: reporter,
+    actorName: reporter ? reporter.name : "Student",
+    targetType: "ITEM",
+    targetId: newItem.id,
+    summary: `${reporter ? reporter.name : "Student"} reported LOST item: ${finalName} (${newItem.category}) at ${finalLocation}.`,
+  });
   writeStore(store);
 
   res.status(201).json({
     success: true,
     message: "Lost item query submitted and posted to Campus Notice.",
-    data: sanitizeItemForViewer(newItem, reporter ? reporter.id : null),
+    data: sanitizeItemForViewer(newItem, reporter ? reporter.id : null, isOwnerUser(reporter)),
   });
 });
 
@@ -877,9 +1543,11 @@ app.get("/api/found", (req, res) => {
   const store = readStore();
   const auth = getOptionalAuthUser(req);
   const viewerUid = auth ? auth.uid : null;
+  const viewerUser = viewerUid ? store.users.find((u) => u.id === viewerUid) : null;
+  const owner = isOwnerUser(viewerUser);
   const items = store.items
     .filter((i) => i.type === "FOUND")
-    .map((i) => sanitizeItemForViewer(i, viewerUid));
+    .map((i) => sanitizeItemForViewer(i, viewerUid, owner));
   res.json({ success: true, items });
 });
 
@@ -974,12 +1642,20 @@ app.post("/api/found", (req, res) => {
   if (store.messages.length > 200) {
     store.messages = store.messages.slice(0, 200);
   }
+  recordActivity(store, {
+    action: "FOUND_REPORT_CREATED",
+    actorUser: reporter,
+    actorName: reporter ? reporter.name : "Student",
+    targetType: "ITEM",
+    targetId: newItem.id,
+    summary: `${reporter ? reporter.name : "Student"} reported FOUND item: ${finalName} (${newItem.category}) at ${finalLocation} (${finalCustody}).`,
+  });
   writeStore(store);
 
   res.status(201).json({
     success: true,
     message: "Found item report submitted and posted to Campus Notice.",
-    data: sanitizeItemForViewer(newItem, reporter ? reporter.id : null),
+    data: sanitizeItemForViewer(newItem, reporter ? reporter.id : null, isOwnerUser(reporter)),
   });
 });
 
@@ -987,6 +1663,8 @@ app.get("/api/items", (req, res) => {
   const store = readStore();
   const auth = getOptionalAuthUser(req);
   const viewerUid = auth ? auth.uid : null;
+  const viewerUser = viewerUid ? store.users.find((u) => u.id === viewerUid) : null;
+  const owner = isOwnerUser(viewerUser);
   const typeFilter = String(req.query.type || "ALL").toUpperCase();
   const filtered =
     typeFilter === "LOST" || typeFilter === "FOUND"
@@ -994,7 +1672,7 @@ app.get("/api/items", (req, res) => {
       : store.items;
   res.json({
     success: true,
-    items: filtered.map((i) => sanitizeItemForViewer(i, viewerUid)),
+    items: filtered.map((i) => sanitizeItemForViewer(i, viewerUid, owner)),
   });
 });
 
@@ -1005,7 +1683,8 @@ app.patch("/api/items/:id", requireAuth, (req, res) => {
   if (!item) {
     return res.status(404).json({ success: false, message: "Item not found." });
   }
-  if (item.reporterId && item.reporterId !== req.user.uid) {
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
+  if (item.reporterId && item.reporterId !== req.user.uid && !isOwnerUser(actor)) {
     return res.status(403).json({ success: false, message: "You can only edit your own reports." });
   }
 
@@ -1028,12 +1707,19 @@ app.patch("/api/items/:id", requireAuth, (req, res) => {
     }
   }
   item.updatedAt = new Date().toISOString();
+  recordActivity(store, {
+    action: "REPORT_UPDATED",
+    actorUser: actor,
+    targetType: "ITEM",
+    targetId: item.id,
+    summary: `${actor ? actor.name : "Student"} edited ${item.type} report: ${item.itemName}.`,
+  });
   writeStore(store);
 
   return res.json({
     success: true,
     message: "Report updated successfully.",
-    data: sanitizeItemForViewer(item, req.user.uid),
+    data: sanitizeItemForViewer(item, req.user.uid, isOwnerUser(actor)),
   });
 });
 
@@ -1045,12 +1731,20 @@ app.delete("/api/items/:id", requireAuth, (req, res) => {
     return res.status(404).json({ success: false, message: "Item not found." });
   }
   const item = store.items[idx];
-  if (item.reporterId && item.reporterId !== req.user.uid) {
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
+  if (item.reporterId && item.reporterId !== req.user.uid && !isOwnerUser(actor)) {
     return res.status(403).json({ success: false, message: "You can only delete your own reports." });
   }
 
   store.items.splice(idx, 1);
   store.messages = store.messages.filter((m) => String(m.itemId || "") !== String(id));
+  recordActivity(store, {
+    action: "REPORT_DELETED",
+    actorUser: actor,
+    targetType: "ITEM",
+    targetId: item.id,
+    summary: `${actor ? actor.name : "Student"} deleted ${item.type} report: ${item.itemName}.`,
+  });
   writeStore(store);
 
   return res.json({ success: true, message: "Report deleted." });
@@ -1111,8 +1805,16 @@ app.patch("/api/items/:id/status", requireAuth, (req, res) => {
       store.messages = store.messages.slice(0, 200);
     }
   }
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
+  recordActivity(store, {
+    action: "STATUS_CHANGED",
+    actorUser: actor,
+    targetType: "ITEM",
+    targetId: item.id,
+    summary: `${actor ? actor.name : "Student"} changed status of ${item.itemName} to ${status}.`,
+  });
   writeStore(store);
-  res.json({ success: true, pointsAwarded, data: sanitizeItemForViewer(item, req.user.uid) });
+  res.json({ success: true, pointsAwarded, data: sanitizeItemForViewer(item, req.user.uid, isOwnerUser(actor)) });
 });
 
 app.post("/api/items/:id/notes", requireAuth, (req, res) => {
@@ -1136,6 +1838,14 @@ app.post("/api/items/:id/notes", requireAuth, (req, res) => {
     createdAt: new Date().toISOString(),
   };
   item.notes.unshift(note);
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
+  recordActivity(store, {
+    action: "ITEM_NOTE_ADDED",
+    actorUser: actor,
+    targetType: "ITEM",
+    targetId: item.id,
+    summary: `${actor ? actor.name : "Student"} posted tip on ${item.itemName}: "${text.slice(0, 80)}"`,
+  });
   writeStore(store);
   res.status(201).json({ success: true, note, notes: item.notes });
 });
@@ -1297,13 +2007,15 @@ app.get("/api/my-reports", requireAuth, (req, res) => {
 app.get("/api/claims", requireAuth, (req, res) => {
   const store = readStore();
   const uid = req.user.uid;
+  const viewerUser = store.users.find((u) => u.id === uid) || null;
+  const owner = isOwnerUser(viewerUser);
   const myFoundIds = new Set(
     store.items.filter((i) => i.reporterId === uid).map((i) => i.id)
   );
   const claims = store.claims.map((c) => {
     const isClaimant = !c.claimantId || c.claimantId === uid;
     const isReporter = c.itemId && myFoundIds.has(c.itemId);
-    if (isClaimant || isReporter) {
+    if (owner || isClaimant || isReporter) {
       return c;
     }
     return {
@@ -1330,6 +2042,7 @@ app.post("/api/claims", requireAuth, (req, res) => {
     });
   }
   const store = readStore();
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
   const claim = {
     id: `clm_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
     claimCode: `CLM-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
@@ -1347,6 +2060,13 @@ app.post("/api/claims", requireAuth, (req, res) => {
     createdAt: new Date().toISOString(),
   };
   store.claims.unshift(claim);
+  recordActivity(store, {
+    action: "CLAIM_SUBMITTED",
+    actorUser: actor,
+    targetType: "CLAIM",
+    targetId: claim.id,
+    summary: `${actor ? actor.name : "Student"} submitted ownership claim (${claim.claimCode}) for ${claim.itemName}.`,
+  });
   writeStore(store);
   res.status(201).json({ success: true, claim });
 });
@@ -1366,20 +2086,29 @@ app.post("/api/claims/:id/qa", requireAuth, (req, res) => {
     return res.status(404).json({ success: false, message: "Claim not found." });
   }
   const item = store.items.find((i) => String(i.id) === String(claim.itemId));
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
   const isClaimant = claim.claimantId === req.user.uid;
   const isFinder = item && item.reporterId === req.user.uid;
-  if (!isClaimant && !isFinder) {
+  const owner = isOwnerUser(actor);
+  if (!isClaimant && !isFinder && !owner) {
     return res.status(403).json({ success: false, message: "Not authorized for this claim Q&A." });
   }
 
   if (!Array.isArray(claim.qaThread)) claim.qaThread = [];
   const entry = {
     id: `qa_${Date.now()}`,
-    senderRole: isFinder && !isClaimant ? "Finder / Custodian" : "Claimant",
+    senderRole: owner && !isClaimant && !isFinder ? "Campus Owner" : (isFinder && !isClaimant ? "Finder / Custodian" : "Claimant"),
     text,
     createdAt: new Date().toISOString(),
   };
   claim.qaThread.push(entry);
+  recordActivity(store, {
+    action: "CLAIM_QA_MESSAGE",
+    actorUser: actor,
+    targetType: "CLAIM",
+    targetId: claim.id,
+    summary: `${actor ? actor.name : "Student"} sent Q&A message on claim ${claim.claimCode || claim.itemName}.`,
+  });
   writeStore(store);
 
   res.status(201).json({ success: true, entry, qaThread: claim.qaThread });
@@ -1398,11 +2127,19 @@ app.patch("/api/claims/:id/status", requireAuth, (req, res) => {
     return res.status(404).json({ success: false, message: "Claim not found." });
   }
   const item = store.items.find((i) => String(i.id) === String(claim.itemId));
-  if (item && item.reporterId && item.reporterId !== req.user.uid) {
-    return res.status(403).json({ success: false, message: "Only the item reporter can verify this claim." });
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
+  if (item && item.reporterId && item.reporterId !== req.user.uid && !isOwnerUser(actor)) {
+    return res.status(403).json({ success: false, message: "Only the item reporter or Owner can verify this claim." });
   }
 
   claim.status = status;
+  recordActivity(store, {
+    action: "CLAIM_STATUS_UPDATED",
+    actorUser: actor,
+    targetType: "CLAIM",
+    targetId: claim.id,
+    summary: `${actor ? actor.name : "Student"} updated claim ${claim.claimCode || claim.itemName} to ${status}.`,
+  });
   writeStore(store);
   res.json({ success: true, claim });
 });
@@ -1425,14 +2162,14 @@ app.get("/api/stats", (req, res) => {
       returnedCount,
       claimsCount,
       messagesCount,
-      feedbackCount: store.feedbacks.length,
-      queriesCount: store.queries.length,
+      feedbackCount: store.feedbacks.filter((f) => f.visibility === "ALL").length,
+      queriesCount: store.queries.filter((q) => q.visibility === "ALL").length,
     },
   });
 });
 
 // ===============================
-// Recovery Feedback & Campus Queries
+// Recovery Feedback & Campus Queries (Owner-First Moderation -> Visible to All on 'All' Approval)
 // ===============================
 function formatSafeAuthorLabel(user, fallbackLabel) {
   if (!user) return fallbackLabel || "Campus Student";
@@ -1445,16 +2182,20 @@ app.get("/api/feedback", (req, res) => {
   const store = readStore();
   const auth = getOptionalAuthUser(req);
   const uid = auth ? auth.uid : null;
-  const feedbacks = store.feedbacks.slice(0, 50).map((f) => ({
-    id: f.id,
-    itemId: f.itemId || "",
-    itemName: f.itemName || "Campus Recovery",
-    rating: Number(f.rating) || 5,
-    comment: f.comment,
-    authorLabel: f.authorLabel || "Verified Student",
-    isMine: Boolean(uid && f.userId && f.userId === uid),
-    createdAt: f.createdAt,
-  }));
+  const feedbacks = store.feedbacks
+    .filter((f) => f.visibility === "ALL")
+    .slice(0, 50)
+    .map((f) => ({
+      id: f.id,
+      itemId: f.itemId || "",
+      itemName: f.itemName || "Campus Recovery",
+      rating: Number(f.rating) || 5,
+      comment: f.comment,
+      authorLabel: f.authorLabel || "Verified Student",
+      visibility: f.visibility,
+      isMine: Boolean(uid && f.userId && f.userId === uid),
+      createdAt: f.createdAt,
+    }));
   res.json({ success: true, feedbacks });
 });
 
@@ -1477,7 +2218,7 @@ app.post("/api/feedback", requireAuth, (req, res) => {
   }
 
   const store = readStore();
-  const user = store.users.find((u) => u.id === req.user.uid);
+  const user = store.users.find((u) => u.id === req.user.uid) || null;
   let resolvedItemName = String(itemName || "").trim().slice(0, 120) || "Campus Recovery Experience";
   const cleanItemId = String(itemId || "").trim();
 
@@ -1494,11 +2235,16 @@ app.post("/api/feedback", requireAuth, (req, res) => {
   const entry = {
     id: `fb_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
     userId: req.user.uid,
+    senderName: user ? user.name : "Student",
+    senderEmail: user ? user.email : "",
+    senderPrn: user ? user.prn : "",
     authorLabel: formatSafeAuthorLabel(user, "Verified Student"),
     itemId: cleanItemId,
     itemName: resolvedItemName,
     rating: cleanRating,
     comment: cleanComment,
+    visibility: "OWNER_ONLY",
+    moderatedAt: "",
     createdAt: new Date().toISOString(),
   };
 
@@ -1506,11 +2252,19 @@ app.post("/api/feedback", requireAuth, (req, res) => {
   if (store.feedbacks.length > 200) {
     store.feedbacks = store.feedbacks.slice(0, 200);
   }
+  recordActivity(store, {
+    action: "FEEDBACK_SUBMITTED",
+    actorUser: user,
+    targetType: "FEEDBACK",
+    targetId: entry.id,
+    summary: `${user ? user.name : "Student"} submitted ${cleanRating}★ feedback on ${resolvedItemName} (awaiting Owner approval).`,
+  });
   writeStore(store);
 
   return res.status(201).json({
     success: true,
-    message: "Thank you! Your recovery feedback has been saved.",
+    pendingOwnerReview: true,
+    message: "Feedback saved! Sent to the Owner first — once approved with 'All', it will be shown to everyone.",
     feedback: {
       id: entry.id,
       itemId: entry.itemId,
@@ -1518,6 +2272,7 @@ app.post("/api/feedback", requireAuth, (req, res) => {
       rating: entry.rating,
       comment: entry.comment,
       authorLabel: entry.authorLabel,
+      visibility: entry.visibility,
       isMine: true,
       createdAt: entry.createdAt,
     },
@@ -1528,18 +2283,22 @@ app.get("/api/queries", (req, res) => {
   const store = readStore();
   const auth = getOptionalAuthUser(req);
   const uid = auth ? auth.uid : null;
-  const queries = store.queries.slice(0, 60).map((q) => ({
-    id: q.id,
-    subject: q.subject,
-    category: q.category || "General Query",
-    location: q.location || "Campus",
-    question: q.question,
-    status: q.status || "Open",
-    authorLabel: q.authorLabel || "Campus Student",
-    replies: Array.isArray(q.replies) ? q.replies : [],
-    isMine: Boolean(uid && q.userId && q.userId === uid),
-    createdAt: q.createdAt,
-  }));
+  const queries = store.queries
+    .filter((q) => q.visibility === "ALL")
+    .slice(0, 60)
+    .map((q) => ({
+      id: q.id,
+      subject: q.subject,
+      category: q.category || "General Query",
+      location: q.location || "Campus",
+      question: q.question,
+      status: q.status || "Open",
+      authorLabel: q.authorLabel || "Campus Student",
+      visibility: q.visibility,
+      replies: Array.isArray(q.replies) ? q.replies : [],
+      isMine: Boolean(uid && q.userId && q.userId === uid),
+      createdAt: q.createdAt,
+    }));
   res.json({ success: true, queries });
 });
 
@@ -1577,12 +2336,17 @@ app.post("/api/queries", (req, res) => {
     id: `qry_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
     queryCode: `QRY-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
     userId: user ? user.id : "",
+    senderName: user ? user.name : (guestFirst || "Campus Visitor"),
+    senderEmail: user ? user.email : "",
+    senderPrn: user ? user.prn : "",
     authorLabel,
     subject: cleanSubject,
     category: cleanCategory,
     location: cleanLocation,
     question: cleanQuestion,
     status: "Open",
+    visibility: "OWNER_ONLY",
+    moderatedAt: "",
     replies: [],
     createdAt: new Date().toISOString(),
   };
@@ -1591,11 +2355,21 @@ app.post("/api/queries", (req, res) => {
   if (store.queries.length > 200) {
     store.queries = store.queries.slice(0, 200);
   }
+  recordActivity(store, {
+    action: "QUERY_SUBMITTED",
+    actorUser: user,
+    actorName: user ? user.name : (guestFirst || "Campus Visitor"),
+    actorRole: user ? (isOwnerUser(user) ? "OWNER" : "STUDENT") : "VISITOR",
+    targetType: "QUERY",
+    targetId: entry.id,
+    summary: `${entry.senderName} submitted query "${cleanSubject}" (awaiting Owner approval).`,
+  });
   writeStore(store);
 
   return res.status(201).json({
     success: true,
-    message: "Your query has been posted to the Campus Query Desk.",
+    pendingOwnerReview: true,
+    message: "Query saved! Sent to the Owner first — once approved with 'All', it will be shown to everyone.",
     query: {
       id: entry.id,
       subject: entry.subject,
@@ -1604,6 +2378,7 @@ app.post("/api/queries", (req, res) => {
       question: entry.question,
       status: entry.status,
       authorLabel: entry.authorLabel,
+      visibility: entry.visibility,
       replies: [],
       isMine: Boolean(user),
       createdAt: entry.createdAt,
@@ -1627,11 +2402,15 @@ app.post("/api/queries/:id/reply", requireAuth, (req, res) => {
     return res.status(404).json({ success: false, message: "Query not found." });
   }
 
-  const user = store.users.find((u) => u.id === req.user.uid);
+  const user = store.users.find((u) => u.id === req.user.uid) || null;
+  const owner = isOwnerUser(user);
+  if (q.visibility !== "ALL" && !owner) {
+    return res.status(403).json({ success: false, message: "This query is awaiting Owner approval." });
+  }
   if (!Array.isArray(q.replies)) q.replies = [];
   const replyEntry = {
     id: `qr_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
-    authorLabel: formatSafeAuthorLabel(user, "Campus Member"),
+    authorLabel: owner ? "Campus Owner (Admin)" : formatSafeAuthorLabel(user, "Campus Member"),
     text,
     createdAt: new Date().toISOString(),
   };
@@ -1639,6 +2418,13 @@ app.post("/api/queries/:id/reply", requireAuth, (req, res) => {
   if (q.status === "Open") {
     q.status = "Answered";
   }
+  recordActivity(store, {
+    action: "QUERY_REPLIED",
+    actorUser: user,
+    targetType: "QUERY",
+    targetId: q.id,
+    summary: `${user ? user.name : "Student"} replied to query "${q.subject}".`,
+  });
   writeStore(store);
 
   return res.status(201).json({
@@ -1659,12 +2445,326 @@ app.patch("/api/queries/:id/status", requireAuth, (req, res) => {
   if (!q) {
     return res.status(404).json({ success: false, message: "Query not found." });
   }
-  if (q.userId && q.userId !== req.user.uid) {
-    return res.status(403).json({ success: false, message: "Only the query author can update its status." });
+  const actor = store.users.find((u) => u.id === req.user.uid) || null;
+  if (q.userId && q.userId !== req.user.uid && !isOwnerUser(actor)) {
+    return res.status(403).json({ success: false, message: "Only the query author or Owner can update its status." });
   }
   q.status = status;
+  recordActivity(store, {
+    action: "QUERY_STATUS_UPDATED",
+    actorUser: actor,
+    targetType: "QUERY",
+    targetId: q.id,
+    summary: `${actor ? actor.name : "Student"} marked query "${q.subject}" as ${status}.`,
+  });
   writeStore(store);
   return res.json({ success: true, status: q.status });
+});
+
+// ===============================
+// Owner / Admin Control Routes (Exclusive to OWNER_EMAIL: harshpatil5787@gmail.com)
+// ===============================
+app.get("/api/owner/overview", requireOwner, (req, res) => {
+  const store = readStore();
+  const userById = new Map(store.users.map((u) => [u.id, u]));
+
+  const users = store.users.map((u) => buildSafeUserProfile(u));
+  const feedbacks = store.feedbacks.map((f) => {
+    const sender = f.userId ? userById.get(f.userId) : null;
+    return {
+      ...f,
+      visibility: f.visibility || "OWNER_ONLY",
+      senderName: f.senderName || (sender ? sender.name : "Student"),
+      senderEmail: f.senderEmail || (sender ? sender.email : ""),
+      senderPrn: f.senderPrn || (sender ? sender.prn : ""),
+      senderDepartment: sender ? sender.department : "",
+    };
+  });
+
+  const queries = store.queries.map((q) => {
+    const sender = q.userId ? userById.get(q.userId) : null;
+    return {
+      ...q,
+      visibility: q.visibility || "OWNER_ONLY",
+      senderName: q.senderName || (sender ? sender.name : "Campus Visitor"),
+      senderEmail: q.senderEmail || (sender ? sender.email : ""),
+      senderPrn: q.senderPrn || (sender ? sender.prn : ""),
+      senderDepartment: sender ? sender.department : "",
+    };
+  });
+
+  const items = store.items.map((item) => {
+    const reporter = item.reporterId ? userById.get(item.reporterId) : null;
+    return {
+      ...item,
+      reporterName: reporter ? reporter.name : "Guest / Unlinked",
+      reporterEmail: reporter ? reporter.email : "",
+      reporterPrn: reporter ? reporter.prn : "",
+      reporterDepartment: reporter ? reporter.department : "",
+    };
+  });
+
+  const claims = store.claims.map((c) => {
+    const claimant = c.claimantId ? userById.get(c.claimantId) : null;
+    return {
+      ...c,
+      claimantName: claimant ? claimant.name : "Student",
+      claimantEmail: claimant ? claimant.email : "",
+      claimantPrn: claimant ? claimant.prn : "",
+    };
+  });
+
+  const pendingFeedbackCount = feedbacks.filter((f) => f.visibility === "OWNER_ONLY").length;
+  const pendingQueryCount = queries.filter((q) => q.visibility === "OWNER_ONLY").length;
+
+  return res.json({
+    success: true,
+    ownerEmail: OWNER_EMAIL,
+    stats: {
+      totalUsers: users.length,
+      totalItems: items.length,
+      lostCount: items.filter((i) => i.type === "LOST" && i.status !== "RETURNED").length,
+      foundCount: items.filter((i) => i.type === "FOUND" && i.status !== "RETURNED").length,
+      returnedCount: items.filter((i) => i.status === "RETURNED").length,
+      totalClaims: claims.length,
+      totalMessages: store.messages.length,
+      totalFeedbacks: feedbacks.length,
+      pendingFeedbackCount,
+      publishedFeedbackCount: feedbacks.filter((f) => f.visibility === "ALL").length,
+      totalQueries: queries.length,
+      pendingQueryCount,
+      publishedQueryCount: queries.filter((q) => q.visibility === "ALL").length,
+      totalActivityLogs: (store.activityLogs || []).length,
+    },
+    users,
+    feedbacks,
+    queries,
+    items,
+    claims,
+    messages: store.messages,
+    activityLogs: (store.activityLogs || []).slice(0, 250),
+  });
+});
+
+app.patch("/api/owner/feedback/:id/visibility", requireOwner, (req, res) => {
+  const { id } = req.params;
+  const { visibility } = req.body || {};
+  if (!["ALL", "OWNER_ONLY", "HIDDEN"].includes(visibility)) {
+    return res.status(400).json({ success: false, message: "Invalid visibility option." });
+  }
+  const store = readStore();
+  const fb = store.feedbacks.find((f) => String(f.id) === String(id));
+  if (!fb) {
+    return res.status(404).json({ success: false, message: "Feedback not found." });
+  }
+  fb.visibility = visibility;
+  fb.moderatedAt = new Date().toISOString();
+  recordActivity(store, {
+    action: "FEEDBACK_MODERATED",
+    actorUser: req.ownerUser,
+    targetType: "FEEDBACK",
+    targetId: fb.id,
+    summary: `Owner set feedback (${fb.itemName}) visibility to ${visibility === "ALL" ? "All (Public)" : visibility}.`,
+  });
+  writeStore(store);
+  return res.json({
+    success: true,
+    visibility: fb.visibility,
+    message: visibility === "ALL" ? "Feedback is now visible to ALL users." : "Feedback kept private for Owner only.",
+  });
+});
+
+app.post("/api/owner/feedback/publish-all", requireOwner, (req, res) => {
+  const store = readStore();
+  let count = 0;
+  const now = new Date().toISOString();
+  store.feedbacks.forEach((f) => {
+    if ((f.visibility || "OWNER_ONLY") === "OWNER_ONLY") {
+      f.visibility = "ALL";
+      f.moderatedAt = now;
+      count += 1;
+    }
+  });
+  if (count > 0) {
+    recordActivity(store, {
+      action: "FEEDBACK_MODERATED",
+      actorUser: req.ownerUser,
+      targetType: "FEEDBACK",
+      summary: `Owner approved ${count} pending feedback(s) for ALL users.`,
+    });
+    writeStore(store);
+  }
+  return res.json({
+    success: true,
+    publishedCount: count,
+    message: count > 0 ? `${count} pending feedback(s) are now visible to ALL.` : "No pending feedbacks to publish.",
+  });
+});
+
+app.delete("/api/owner/feedback/:id", requireOwner, (req, res) => {
+  const { id } = req.params;
+  const store = readStore();
+  const idx = store.feedbacks.findIndex((f) => String(f.id) === String(id));
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: "Feedback not found." });
+  }
+  const [removed] = store.feedbacks.splice(idx, 1);
+  recordActivity(store, {
+    action: "FEEDBACK_DELETED",
+    actorUser: req.ownerUser,
+    targetType: "FEEDBACK",
+    targetId: removed.id,
+    summary: `Owner deleted feedback from ${removed.senderName || removed.authorLabel}.`,
+  });
+  writeStore(store);
+  return res.json({ success: true, message: "Feedback deleted." });
+});
+
+app.patch("/api/owner/queries/:id/visibility", requireOwner, (req, res) => {
+  const { id } = req.params;
+  const { visibility } = req.body || {};
+  if (!["ALL", "OWNER_ONLY", "HIDDEN"].includes(visibility)) {
+    return res.status(400).json({ success: false, message: "Invalid visibility option." });
+  }
+  const store = readStore();
+  const q = store.queries.find((item) => String(item.id) === String(id));
+  if (!q) {
+    return res.status(404).json({ success: false, message: "Query not found." });
+  }
+  q.visibility = visibility;
+  q.moderatedAt = new Date().toISOString();
+  recordActivity(store, {
+    action: "QUERY_MODERATED",
+    actorUser: req.ownerUser,
+    targetType: "QUERY",
+    targetId: q.id,
+    summary: `Owner set query "${q.subject}" visibility to ${visibility === "ALL" ? "All (Public)" : visibility}.`,
+  });
+  writeStore(store);
+  return res.json({
+    success: true,
+    visibility: q.visibility,
+    message: visibility === "ALL" ? "Query is now visible to ALL users." : "Query kept private for Owner only.",
+  });
+});
+
+app.post("/api/owner/queries/publish-all", requireOwner, (req, res) => {
+  const store = readStore();
+  let count = 0;
+  const now = new Date().toISOString();
+  store.queries.forEach((q) => {
+    if ((q.visibility || "OWNER_ONLY") === "OWNER_ONLY") {
+      q.visibility = "ALL";
+      q.moderatedAt = now;
+      count += 1;
+    }
+  });
+  if (count > 0) {
+    recordActivity(store, {
+      action: "QUERY_MODERATED",
+      actorUser: req.ownerUser,
+      targetType: "QUERY",
+      summary: `Owner approved ${count} pending query/queries for ALL users.`,
+    });
+    writeStore(store);
+  }
+  return res.json({
+    success: true,
+    publishedCount: count,
+    message: count > 0 ? `${count} pending query/queries are now visible to ALL.` : "No pending queries to publish.",
+  });
+});
+
+app.post("/api/owner/queries/:id/reply", requireOwner, (req, res) => {
+  const { id } = req.params;
+  const { text, publishToAll, markResolved } = req.body || {};
+  const cleanText = String(text || "").trim();
+  if (cleanText.length < 2 || cleanText.length > 500) {
+    return res.status(400).json({ success: false, message: "Reply must be between 2 and 500 characters." });
+  }
+  const store = readStore();
+  const q = store.queries.find((item) => String(item.id) === String(id));
+  if (!q) {
+    return res.status(404).json({ success: false, message: "Query not found." });
+  }
+  if (!Array.isArray(q.replies)) q.replies = [];
+  const replyEntry = {
+    id: `qr_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`,
+    authorLabel: "Campus Owner (Admin)",
+    text: cleanText,
+    createdAt: new Date().toISOString(),
+  };
+  q.replies.push(replyEntry);
+  q.status = markResolved ? "Resolved" : "Answered";
+  if (publishToAll) {
+    q.visibility = "ALL";
+    q.moderatedAt = new Date().toISOString();
+  }
+  recordActivity(store, {
+    action: "QUERY_REPLIED",
+    actorUser: req.ownerUser,
+    targetType: "QUERY",
+    targetId: q.id,
+    summary: `Owner replied to query "${q.subject}"${publishToAll ? " and published to ALL" : ""}.`,
+  });
+  writeStore(store);
+  return res.status(201).json({ success: true, query: q, reply: replyEntry });
+});
+
+app.delete("/api/owner/queries/:id", requireOwner, (req, res) => {
+  const { id } = req.params;
+  const store = readStore();
+  const idx = store.queries.findIndex((item) => String(item.id) === String(id));
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: "Query not found." });
+  }
+  const [removed] = store.queries.splice(idx, 1);
+  recordActivity(store, {
+    action: "QUERY_DELETED",
+    actorUser: req.ownerUser,
+    targetType: "QUERY",
+    targetId: removed.id,
+    summary: `Owner deleted query "${removed.subject}".`,
+  });
+  writeStore(store);
+  return res.json({ success: true, message: "Query deleted." });
+});
+
+app.delete("/api/owner/messages/:id", requireOwner, (req, res) => {
+  const { id } = req.params;
+  const store = readStore();
+  const idx = store.messages.findIndex((m) => String(m.id) === String(id));
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: "Message not found." });
+  }
+  const [removed] = store.messages.splice(idx, 1);
+  recordActivity(store, {
+    action: "BROADCAST_DELETED",
+    actorUser: req.ownerUser,
+    targetType: "MESSAGE",
+    targetId: removed.id,
+    summary: `Owner removed broadcast message: "${String(removed.text || "").slice(0, 80)}"`,
+  });
+  writeStore(store);
+  return res.json({ success: true, message: "Broadcast message deleted." });
+});
+
+app.get("/api/owner/backup", requireOwner, (req, res) => {
+  const store = readStore();
+  const safeStore = {
+    exportedAt: new Date().toISOString(),
+    ownerEmail: OWNER_EMAIL,
+    users: store.users.map((u) => buildSafeUserProfile(u)),
+    items: store.items,
+    messages: store.messages,
+    claims: store.claims,
+    feedbacks: store.feedbacks,
+    queries: store.queries,
+    activityLogs: store.activityLogs || [],
+  };
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="campusrecovery-backup-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.send(JSON.stringify(safeStore, null, 2));
 });
 
 // ===============================
@@ -1717,9 +2817,9 @@ App Knowledge (CampusRecovery):
 1. Intro & Help Page (index.html): Explains how the portal works, Security Office pickup hours (Library & Student Commons Desk, Mon–Sat 08:30–18:00), and gives access to Sign In / Create Account, Light/Dark theme toggle, and this AI Assistant. Note: Dashboard is kept private until the student signs in.
 2. Sign In / Create Account (login.html):
    - Toggle between "Sign In" and "Create Account" using the tabs at the bottom of the form.
-   - Registration asks for: First Name, Middle Name (optional), Last Name, College Name, Country, State, City, Roll No. in College, PRN No., Mobile No., Department (required), Academic Year (optional), College Email, and Password (or optional "Default Password: 1234" toggle for quick onboarding, changeable anytime from Dashboard).
+   - Registration asks for: First Name, Middle Name (optional), Last Name, College Name, Country, State, City, Roll No. in College, PRN No., Mobile No., Department (required), Academic Year (optional), Personal Email, and Password (or optional "Default Password: 1234" toggle for quick onboarding, changeable anytime from Dashboard).
    - Custom password rule: Can be any number of words, letters, or numbers, and MUST include at least 1 special character (e.g., @, #, $, !, %, &).
-   - Sign In accepts College Email, PRN No., or Roll No. along with Password.
+   - Sign In accepts Personal Email, PRN No., or Roll No. along with Password.
 3. Privacy Guarantee:
    - Your personal profile (name, PRN, Roll No., mobile, email, city) stays completely hidden from other students on the Dashboard and message board.
 4. Campus Dashboard (dashboard.html):

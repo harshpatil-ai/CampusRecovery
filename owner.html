@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1E40AF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CampusApp">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
+  <title>Owner Control Panel | CampusRecovery</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .owner-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .owner-kpi {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 255, 0.85) 100%);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-glass);
+    }
+
+    html[data-theme="dark"] .owner-kpi {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: var(--border-strong);
+    }
+
+    .owner-kpi-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .owner-kpi-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.15;
+    }
+
+    .owner-pane {
+      display: none;
+    }
+
+    .owner-pane.active {
+      display: block;
+    }
+
+    .owner-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .owner-item-card {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .owner-item-card.pending-highlight {
+      border-color: var(--accent-border);
+      background: linear-gradient(155deg, rgba(239, 246, 255, 0.95) 0%, rgba(255, 255, 255, 0.92) 100%);
+    }
+
+    html[data-theme="dark"] .owner-item-card {
+      background: rgba(15, 23, 42, 0.84);
+      border-color: var(--border-strong);
+    }
+
+    html[data-theme="dark"] .owner-item-card.pending-highlight {
+      background: rgba(30, 58, 138, 0.24);
+      border-color: var(--accent);
+    }
+
+    .owner-action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .vis-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .vis-pending {
+      background: var(--status-pending-bg);
+      color: var(--status-pending);
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .vis-all {
+      background: var(--status-found-bg);
+      color: var(--status-found);
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .vis-hidden {
+      background: rgba(100, 116, 139, 0.14);
+      color: var(--ink-muted);
+      border-color: var(--border-strong);
+    }
+
+    .owner-split-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .owner-user-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .owner-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .owner-split-2,
+      .owner-user-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .owner-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .owner-kpi {
+        padding: 12px;
+      }
+
+      .owner-kpi-val {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body data-workspace-shell="true">
+  <main class="workspace-content">
+    <section class="welcome-hero-card" style="margin-bottom: 14px;" aria-label="Owner Control Header">
+      <div style="min-width: 0;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+          <h1 style="font-size: 21px;">Owner Control &amp; Moderation</h1>
+          <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">OWNER ONLY</span>
+        </div>
+        <p style="font-size: 13px; color: var(--ink-secondary);" id="ownerSubtitle">
+          View all saved data, live user activity, student profiles, and approve Feedback &amp; Queries with &ldquo;All&rdquo; before anyone else sees them.
+        </p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="ownerRefreshBtn">Refresh Live Data</button>
+        <button type="button" class="btn btn-primary btn-sm" id="ownerBackupBtn">Download Backup (.json)</button>
+      </div>
+    </section>
+
+    <div id="ownerNotice" class="notice-banner" role="status" aria-live="polite" style="margin-bottom: 14px;"></div>
+
+    <!-- 2x2 Matrix on Mobile / 4-col on Desktop -->
+    <div class="owner-kpis">
+      <div class="owner-kpi">
+        <div class="owner-kpi-label">Registered Students</div>
+        <div class="owner-kpi-val tabular-nums" id="okUsers">0</div>
+      </div>
+      <div class="owner-kpi">
+        <div class="owner-kpi-label">Pending Moderation</div>
+        <div class="owner-kpi-val tabular-nums" style="color: var(--status-pending);" id="okPending">0</div>
+      </div>
+      <div class="owner-kpi">
+        <div class="owner-kpi-label">Saved Reports (Lost/Found)</div>
+        <div class="owner-kpi-val tabular-nums" style="color: var(--accent);" id="okItems">0</div>
+      </div>
+      <div class="owner-kpi">
+        <div class="owner-kpi-label">Total Activity Events</div>
+        <div class="owner-kpi-val tabular-nums" style="color: var(--status-found);" id="okLogs">0</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+      <div class="segmented-tabs" id="ownerTabs" role="tablist" aria-label="Owner Control Sections">
+        <button type="button" class="segmented-tab active" data-owner-tab="moderation" role="tab" aria-selected="true">Feedback &amp; Queries</button>
+        <button type="button" class="segmented-tab" data-owner-tab="activity" role="tab" aria-selected="false">Live Activity</button>
+        <button type="button" class="segmented-tab" data-owner-tab="users" role="tab" aria-selected="false">Users &amp; Profiles</button>
+        <button type="button" class="segmented-tab" data-owner-tab="records" role="tab" aria-selected="false">All Reports &amp; Claims</button>
+      </div>
+    </div>
+
+    <!-- Tab 1: Feedback & Queries Moderation (Owner Sees First -> Choose which items to show everyone) -->
+    <section class="owner-pane active" data-owner-pane="moderation">
+      <div class="owner-split-2">
+        <div class="personal-panel compact-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <h2 style="font-size: 16px;">&#x2B50; Student Feedbacks</h2>
+              <p style="font-size: 12px; color: var(--ink-muted);">Select which feedbacks should be visible to everyone (<strong>All</strong>) or kept private.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <select id="feedbackFilterSelect" class="form-input" style="height: 34px; font-size: 12.5px; width: auto; min-width: 145px;" aria-label="Filter feedbacks by visibility">
+                <option value="ALL_ITEMS">Show: All Submitted</option>
+                <option value="OWNER_ONLY">Show: Pending Review</option>
+                <option value="ALL">Show: Visible to Everyone</option>
+                <option value="HIDDEN">Show: Kept Private</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="showSelectedFeedbackBtn" style="display: none;">Show Selected to All</button>
+            </div>
+          </div>
+          <div id="ownerFeedbackList" class="owner-card-list"></div>
+        </div>
+
+        <div class="personal-panel compact-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <h2 style="font-size: 16px;">&#x2753; Campus Queries</h2>
+              <p style="font-size: 12px; color: var(--ink-muted);">Select which queries should be visible to everyone (<strong>All</strong>) or kept private.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <select id="queryFilterSelect" class="form-input" style="height: 34px; font-size: 12.5px; width: auto; min-width: 145px;" aria-label="Filter queries by visibility">
+                <option value="ALL_ITEMS">Show: All Submitted</option>
+                <option value="OWNER_ONLY">Show: Pending Review</option>
+                <option value="ALL">Show: Visible to Everyone</option>
+                <option value="HIDDEN">Show: Kept Private</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="showSelectedQueriesBtn" style="display: none;">Show Selected to All</button>
+            </div>
+          </div>
+          <div id="ownerQueryList" class="owner-card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Live Activity Feed (Kon Kya Kar Raha Hai) -->
+    <section class="owner-pane" data-owner-pane="activity">
+      <div class="personal-panel compact-panel">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <h2 style="font-size: 16px;">Live App Activity Log</h2>
+            <p style="font-size: 12px; color: var(--ink-muted);">Complete saved trail of signups, logins, reports, claims, broadcasts, feedback &amp; queries.</p>
+          </div>
+          <input type="text" id="activitySearchInput" class="form-input" style="max-width: 260px; height: 36px; font-size: 13px;" placeholder="Filter by user, email, PRN, action...">
+        </div>
+        <div id="ownerActivityList" class="owner-card-list"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Registered Users & Profiles -->
+    <section class="owner-pane" data-owner-pane="users">
+      <div class="personal-panel compact-panel">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <h2 style="font-size: 16px;">All Registered Students &amp; Profiles</h2>
+            <p style="font-size: 12px; color: var(--ink-muted);">Every student who created a profile on this app.</p>
+          </div>
+          <input type="text" id="userSearchInput" class="form-input" style="max-width: 260px; height: 36px; font-size: 13px;" placeholder="Search name, PRN, email, dept...">
+        </div>
+        <div id="ownerUserGrid" class="owner-user-grid"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: All Reports, Claims & Broadcasts -->
+    <section class="owner-pane" data-owner-pane="records">
+      <div class="owner-split-2">
+        <div class="personal-panel compact-panel">
+          <h2 style="font-size: 16px;">All Lost &amp; Found Reports (Full Details)</h2>
+          <div id="ownerItemsList" class="owner-card-list"></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="personal-panel compact-panel">
+            <h2 style="font-size: 16px;">All Ownership Claims</h2>
+            <div id="ownerClaimsList" class="owner-card-list"></div>
+          </div>
+          <div class="personal-panel compact-panel">
+            <h2 style="font-size: 16px;">All Campus Broadcasts</h2>
+            <div id="ownerMessagesList" class="owner-card-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async function () {
+      const ok = await window.CampusPortal.requireSession();
+      if (!ok) return;
+
+      const esc = window.CampusPortal.escapeHtml;
+      const fmt = window.CampusPortal.formatTimeAgo;
+      const notice = document.getElementById("ownerNotice");
+      let overviewData = null;
+
+      function setOwnerTab(tabName) {
+        document.querySelectorAll("[data-owner-tab]").forEach(function (b) {
+          const active = b.getAttribute("data-owner-tab") === tabName;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        document.querySelectorAll("[data-owner-pane]").forEach(function (p) {
+          p.classList.toggle("active", p.getAttribute("data-owner-pane") === tabName);
+        });
+      }
+
+      document.querySelectorAll("[data-owner-tab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setOwnerTab(btn.getAttribute("data-owner-tab"));
+        });
+      });
+
+      function visBadgeHtml(vis) {
+        if (vis === "ALL") return '<span class="vis-badge vis-all">VISIBLE TO ALL</span>';
+        if (vis === "HIDDEN") return '<span class="vis-badge vis-hidden">KEPT PRIVATE</span>';
+        return '<span class="vis-badge vis-pending">PENDING OWNER APPROVAL</span>';
+      }
+
+      function updateSelectedActionBtn(listSelector, btnId, attrName) {
+        const checkedCount = document.querySelectorAll(`${listSelector} input[${attrName}]:checked`).length;
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        if (checkedCount > 0) {
+          btn.style.display = "inline-flex";
+          btn.textContent = `Show Selected (${checkedCount}) to All`;
+        } else {
+          btn.style.display = "none";
+        }
+      }
+
+      function renderFeedbacks() {
+        const list = document.getElementById("ownerFeedbackList");
+        const filterVal = (document.getElementById("feedbackFilterSelect") && document.getElementById("feedbackFilterSelect").value) || "ALL_ITEMS";
+        const rawItems = (overviewData && overviewData.feedbacks) || [];
+        const items = rawItems.filter(function (fb) {
+          const vis = fb.visibility || "OWNER_ONLY";
+          return filterVal === "ALL_ITEMS" ? true : vis === filterVal;
+        });
+        if (!items.length) {
+          list.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted);">${rawItems.length ? "No feedbacks match this filter." : "No feedback submitted yet."}</p>`;
+          updateSelectedActionBtn("#ownerFeedbackList", "showSelectedFeedbackBtn", "data-fb-pick");
+          return;
+        }
+        const sorted = items.slice().sort(function (a, b) {
+          const ap = (a.visibility || "OWNER_ONLY") === "OWNER_ONLY" ? 0 : 1;
+          const bp = (b.visibility || "OWNER_ONLY") === "OWNER_ONLY" ? 0 : 1;
+          return ap - bp;
+        });
+
+        list.innerHTML = sorted.map(function (fb) {
+          const vis = fb.visibility || "OWNER_ONLY";
+          const stars = "&#9733;".repeat(Math.max(1, Math.min(5, Math.round(Number(fb.rating) || 5))));
+          const senderInfo = [fb.senderName, fb.senderPrn, fb.senderEmail, fb.senderDepartment].filter(Boolean).join(" • ");
+          return `
+            <article class="owner-item-card ${vis === "OWNER_ONLY" ? "pending-highlight" : ""}">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" data-fb-pick="${esc(fb.id)}" ${vis === "ALL" ? "disabled" : ""} title="Select this feedback to show everyone">
+                  <strong style="font-size: 14px;">${esc(fb.itemName)} <span style="color: #D97706;">${stars}</span></strong>
+                </label>
+                ${visBadgeHtml(vis)}
+              </div>
+              <p style="font-size: 13.5px; color: var(--ink-primary); margin: 0;">${esc(fb.comment)}</p>
+              <div style="font-size: 11.5px; color: var(--ink-muted);">From: ${esc(senderInfo || fb.authorLabel)} &middot; ${fmt(fb.createdAt)}</div>
+              <div class="owner-action-row">
+                <button type="button" class="btn ${vis === "ALL" ? "btn-secondary" : "btn-primary"} btn-sm" data-fb-vis="${esc(fb.id)}" data-target-vis="ALL">${vis === "ALL" ? "Visible to All" : "Show to All"}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-fb-vis="${esc(fb.id)}" data-target-vis="HIDDEN">Keep Private</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="color: var(--status-lost);" data-fb-del="${esc(fb.id)}">Delete</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        updateSelectedActionBtn("#ownerFeedbackList", "showSelectedFeedbackBtn", "data-fb-pick");
+
+        list.querySelectorAll("input[data-fb-pick]").forEach(function (chk) {
+          chk.addEventListener("change", function () {
+            updateSelectedActionBtn("#ownerFeedbackList", "showSelectedFeedbackBtn", "data-fb-pick");
+          });
+        });
+
+        list.querySelectorAll("[data-fb-vis]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-fb-vis");
+            const visibility = btn.getAttribute("data-target-vis");
+            btn.disabled = true;
+            try {
+              const res = await window.CampusPortal.apiFetch(`/api/owner/feedback/${encodeURIComponent(id)}/visibility`, {
+                method: "PATCH",
+                body: JSON.stringify({ visibility }),
+              });
+              window.CampusPortal.renderNotice(notice, "success", res.message);
+              await loadOwnerOverview();
+            } catch (err) {
+              window.CampusPortal.renderNotice(notice, "error", err.message || "Action failed.");
+              btn.disabled = false;
+            }
+          });
+        });
+
+        list.querySelectorAll("[data-fb-del]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-fb-del");
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/owner/feedback/${encodeURIComponent(id)}`, { method: "DELETE" });
+              await loadOwnerOverview();
+            } catch (err) {
+              window.CampusPortal.renderNotice(notice, "error", err.message || "Delete failed.");
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function renderQueries() {
+        const list = document.getElementById("ownerQueryList");
+        const filterVal = (document.getElementById("queryFilterSelect") && document.getElementById("queryFilterSelect").value) || "ALL_ITEMS";
+        const rawItems = (overviewData && overviewData.queries) || [];
+        const items = rawItems.filter(function (q) {
+          const vis = q.visibility || "OWNER_ONLY";
+          return filterVal === "ALL_ITEMS" ? true : vis === filterVal;
+        });
+        if (!items.length) {
+          list.innerHTML = `<p style="font-size: 13px; color: var(--ink-muted);">${rawItems.length ? "No queries match this filter." : "No queries submitted yet."}</p>`;
+          updateSelectedActionBtn("#ownerQueryList", "showSelectedQueriesBtn", "data-q-pick");
+          return;
+        }
+        const sorted = items.slice().sort(function (a, b) {
+          const ap = (a.visibility || "OWNER_ONLY") === "OWNER_ONLY" ? 0 : 1;
+          const bp = (b.visibility || "OWNER_ONLY") === "OWNER_ONLY" ? 0 : 1;
+          return ap - bp;
+        });
+
+        list.innerHTML = sorted.map(function (q) {
+          const vis = q.visibility || "OWNER_ONLY";
+          const senderInfo = [q.senderName, q.senderPrn, q.senderEmail, q.location].filter(Boolean).join(" • ");
+          const repliesHtml = (q.replies || []).length
+            ? `<div class="query-reply-list">${q.replies.map(function (r) {
+                return `<div class="query-reply-entry"><strong>${esc(r.authorLabel)}:</strong> ${esc(r.text)}</div>`;
+              }).join("")}</div>`
+            : "";
+          return `
+            <article class="owner-item-card ${vis === "OWNER_ONLY" ? "pending-highlight" : ""}">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" data-q-pick="${esc(q.id)}" ${vis === "ALL" ? "disabled" : ""} title="Select this query to show everyone">
+                  <strong style="font-size: 14px;">${esc(q.subject)}</strong>
+                </label>
+                ${visBadgeHtml(vis)}
+              </div>
+              <p style="font-size: 13.5px; color: var(--ink-primary); margin: 0;">${esc(q.question)}</p>
+              <div style="font-size: 11.5px; color: var(--ink-muted);">From: ${esc(senderInfo || q.authorLabel)} &middot; ${esc(q.status)} &middot; ${fmt(q.createdAt)}</div>
+              ${repliesHtml}
+              <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                <input type="text" class="form-input" style="height: 32px; font-size: 12.5px; flex: 1; min-width: 150px;" data-oq-reply-input="${esc(q.id)}" placeholder="Owner reply...">
+                <button type="button" class="btn btn-secondary btn-sm" data-oq-reply="${esc(q.id)}" data-pub="0">Reply</button>
+                <button type="button" class="btn btn-primary btn-sm" data-oq-reply="${esc(q.id)}" data-pub="1">Reply + Show All</button>
+              </div>
+              <div class="owner-action-row">
+                <button type="button" class="btn ${vis === "ALL" ? "btn-secondary" : "btn-primary"} btn-sm" data-q-vis="${esc(q.id)}" data-target-vis="ALL">${vis === "ALL" ? "Visible to All" : "Show to All"}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-q-vis="${esc(q.id)}" data-target-vis="HIDDEN">Keep Private</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="color: var(--status-lost);" data-q-del="${esc(q.id)}">Delete</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        updateSelectedActionBtn("#ownerQueryList", "showSelectedQueriesBtn", "data-q-pick");
+
+        list.querySelectorAll("input[data-q-pick]").forEach(function (chk) {
+          chk.addEventListener("change", function () {
+            updateSelectedActionBtn("#ownerQueryList", "showSelectedQueriesBtn", "data-q-pick");
+          });
+        });
+
+        list.querySelectorAll("[data-q-vis]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-q-vis");
+            const visibility = btn.getAttribute("data-target-vis");
+            btn.disabled = true;
+            try {
+              const res = await window.CampusPortal.apiFetch(`/api/owner/queries/${encodeURIComponent(id)}/visibility`, {
+                method: "PATCH",
+                body: JSON.stringify({ visibility }),
+              });
+              window.CampusPortal.renderNotice(notice, "success", res.message);
+              await loadOwnerOverview();
+            } catch (err) {
+              window.CampusPortal.renderNotice(notice, "error", err.message || "Action failed.");
+              btn.disabled = false;
+            }
+          });
+        });
+
+        list.querySelectorAll("[data-oq-reply]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-oq-reply");
+            const pub = btn.getAttribute("data-pub") === "1";
+            const input = list.querySelector(`[data-oq-reply-input="${CSS.escape(id)}"]`);
+            const text = input ? input.value.trim() : "";
+            if (text.length < 2) return;
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/owner/queries/${encodeURIComponent(id)}/reply`, {
+                method: "POST",
+                body: JSON.stringify({ text, publishToAll: pub }),
+              });
+              await loadOwnerOverview();
+            } catch (err) {
+              window.CampusPortal.renderNotice(notice, "error", err.message || "Reply failed.");
+              btn.disabled = false;
+            }
+          });
+        });
+
+        list.querySelectorAll("[data-q-del]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const id = btn.getAttribute("data-q-del");
+            btn.disabled = true;
+            try {
+              await window.CampusPortal.apiFetch(`/api/owner/queries/${encodeURIComponent(id)}`, { method: "DELETE" });
+              await loadOwnerOverview();
+            } catch (err) {
+              window.CampusPortal.renderNotice(notice, "error", err.message || "Delete failed.");
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function renderActivity() {
+        const list = document.getElementById("ownerActivityList");
+        const q = (document.getElementById("activitySearchInput").value || "").trim().toLowerCase();
+        const logs = ((overviewData && overviewData.activityLogs) || []).filter(function (a) {
+          if (!q) return true;
+          return `${a.action} ${a.actorName} ${a.actorEmail} ${a.actorPrn} ${a.summary}`.toLowerCase().includes(q);
+        });
+        if (!logs.length) {
+          list.innerHTML = '<p style="font-size: 13px; color: var(--ink-muted);">No matching activity logs yet.</p>';
+          return;
+        }
+        list.innerHTML = logs.map(function (a) {
+          const actorMeta = [a.actorName, a.actorPrn, a.actorEmail].filter(Boolean).join(" • ");
+          return `
+            <div class="owner-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">${esc(a.action)}</span>
+                <span style="font-size: 11.5px; color: var(--ink-muted);">${fmt(a.createdAt)} (${esc(String(a.createdAt || "").slice(0, 19).replace("T", " "))})</span>
+              </div>
+              <div style="font-size: 13.5px; color: var(--ink-primary); font-weight: 500;">${esc(a.summary)}</div>
+              <div style="font-size: 11.5px; color: var(--ink-muted);">Actor: ${esc(actorMeta)} (${esc(a.actorRole || "USER")})</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderUsers() {
+        const grid = document.getElementById("ownerUserGrid");
+        const q = (document.getElementById("userSearchInput").value || "").trim().toLowerCase();
+        const users = ((overviewData && overviewData.users) || []).filter(function (u) {
+          if (!q) return true;
+          return `${u.firstName} ${u.middleName} ${u.lastName} ${u.email} ${u.prn} ${u.rollNo} ${u.department} ${u.collegeName}`.toLowerCase().includes(q);
+        });
+        if (!users.length) {
+          grid.innerHTML = '<p style="font-size: 13px; color: var(--ink-muted);">No registered students found yet.</p>';
+          return;
+        }
+        grid.innerHTML = users.map(function (u) {
+          const fullName = [u.firstName, u.middleName, u.lastName].filter(Boolean).join(" ") || u.name;
+          return `
+            <div class="owner-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <strong style="font-size: 14.5px;">${esc(fullName)}</strong>
+                <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">${u.isOwner ? "OWNER" : "STUDENT"}</span>
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-secondary);">
+                PRN: <strong>${esc(u.prn)}</strong> &middot; Roll: <strong>${esc(u.rollNo)}</strong> &middot; ${esc(u.department)} ${u.year ? "(" + esc(u.year) + ")" : ""}
+              </div>
+              <div style="font-size: 12px; color: var(--ink-muted);">
+                ${esc(u.email)} &middot; ${esc(u.mobileNo)}
+              </div>
+              <div style="font-size: 12px; color: var(--ink-muted);">
+                ${esc(u.collegeName)} &middot; ${esc([u.city, u.state, u.country].filter(Boolean).join(", "))}
+              </div>
+              <div style="font-size: 11.5px; color: var(--accent); font-weight: 600;">
+                ${Number(u.rewardPoints) || 0} Reward Pts &middot; ${Number(u.returnsCount) || 0} Returns &middot; Joined ${fmt(u.createdAt)}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderRecords() {
+        const itemsList = document.getElementById("ownerItemsList");
+        const claimsList = document.getElementById("ownerClaimsList");
+        const msgsList = document.getElementById("ownerMessagesList");
+        const items = (overviewData && overviewData.items) || [];
+        const claims = (overviewData && overviewData.claims) || [];
+        const msgs = (overviewData && overviewData.messages) || [];
+
+        itemsList.innerHTML = items.length ? items.map(function (it) {
+          const priv = it.privateDetails ? `<div><strong>Private Verification:</strong> ${esc(it.privateDetails)}</div>` : "";
+          const cash = it.cashDeclaration ? `<div><strong>Cash/Cards Decl:</strong> ${esc(JSON.stringify(it.cashDeclaration))}</div>` : "";
+          return `
+            <article class="owner-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <strong>[${esc(it.type)}] ${esc(it.itemName)} (${esc(it.category)})</strong>
+                <span class="status-label ${it.status === "RETURNED" ? "status-found" : it.type === "LOST" ? "status-lost" : "status-pending"}">${esc(it.status)}</span>
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-secondary);">${esc(it.description)}</div>
+              <div style="font-size: 11.5px; color: var(--ink-muted);">
+                Reporter: ${esc(it.reporterName)} (${esc(it.reporterPrn || it.reporterEmail || it.contact)}) &middot; ${esc(it.location)} &middot; Token: <code>${esc(it.handoverToken || "-")}</code>
+              </div>
+              <div style="font-size: 11.5px; color: var(--ink-muted);">${priv}${cash}</div>
+              <div class="owner-action-row">
+                ${it.status !== "RETURNED" ? `<button type="button" class="btn btn-secondary btn-sm" data-oi-ret="${esc(it.id)}">Mark Returned</button>` : ""}
+                <button type="button" class="btn btn-secondary btn-sm" style="color: var(--status-lost);" data-oi-del="${esc(it.id)}">Delete Report</button>
+              </div>
+            </article>
+          `;
+        }).join("") : '<p style="font-size: 13px; color: var(--ink-muted);">No reports logged yet.</p>';
+
+        itemsList.querySelectorAll("[data-oi-ret]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            btn.disabled = true;
+            await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(btn.getAttribute("data-oi-ret"))}/status`, {
+              method: "PATCH",
+              body: JSON.stringify({ status: "RETURNED" }),
+            });
+            await loadOwnerOverview();
+          });
+        });
+
+        itemsList.querySelectorAll("[data-oi-del]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            btn.disabled = true;
+            await window.CampusPortal.apiFetch(`/api/items/${encodeURIComponent(btn.getAttribute("data-oi-del"))}`, { method: "DELETE" });
+            await loadOwnerOverview();
+          });
+        });
+
+        claimsList.innerHTML = claims.length ? claims.map(function (c) {
+          return `
+            <article class="owner-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <strong>${esc(c.itemName)} (${esc(c.claimCode || "")})</strong>
+                <span class="status-label">${esc(c.status)}</span>
+              </div>
+              <div style="font-size: 12px; color: var(--ink-secondary);">Claimant: ${esc(c.claimantName)} (${esc(c.claimantPrn || c.claimantEmail)}) &middot; Contact: ${esc(c.contact)}</div>
+              <div style="font-size: 12px; color: var(--ink-muted);">Color: ${esc(c.color)} &middot; Mark: ${esc(c.uniqueMark)}</div>
+            </article>
+          `;
+        }).join("") : '<p style="font-size: 13px; color: var(--ink-muted);">No claims submitted yet.</p>';
+
+        msgsList.innerHTML = msgs.length ? msgs.map(function (m) {
+          return `
+            <article class="owner-item-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <strong>${esc(m.tag)} &middot; ${esc(m.location)}</strong>
+                <button type="button" class="btn btn-secondary btn-sm" style="color: var(--status-lost);" data-om-del="${esc(m.id)}">Delete</button>
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-secondary);">${esc(m.text)}</div>
+              <div style="font-size: 11px; color: var(--ink-muted);">${m.authorName ? "By: " + esc(m.authorName) + " • " : ""}${fmt(m.createdAt)}</div>
+            </article>
+          `;
+        }).join("") : '<p style="font-size: 13px; color: var(--ink-muted);">No broadcasts yet.</p>';
+
+        msgsList.querySelectorAll("[data-om-del]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            btn.disabled = true;
+            await window.CampusPortal.apiFetch(`/api/owner/messages/${encodeURIComponent(btn.getAttribute("data-om-del"))}`, { method: "DELETE" });
+            await loadOwnerOverview();
+          });
+        });
+      }
+
+      async function loadOwnerOverview() {
+        try {
+          const me = await window.CampusPortal.fetchMyProfile();
+          if (!me || !me.isOwner) {
+            window.location.replace("dashboard.html");
+            return;
+          }
+          window.CampusPortal.syncShellProfile(me);
+          overviewData = await window.CampusPortal.apiFetch("/api/owner/overview");
+          const s = overviewData.stats || {};
+          document.getElementById("okUsers").textContent = s.totalUsers || 0;
+          document.getElementById("okPending").textContent = (Number(s.pendingFeedbackCount) || 0) + (Number(s.pendingQueryCount) || 0);
+          document.getElementById("okItems").textContent = s.totalItems || 0;
+          document.getElementById("okLogs").textContent = s.totalActivityLogs || 0;
+
+          renderFeedbacks();
+          renderQueries();
+          renderActivity();
+          renderUsers();
+          renderRecords();
+        } catch (err) {
+          window.CampusPortal.renderNotice(notice, "error", err.message || "Could not load Owner Control data.");
+        }
+      }
+
+      document.getElementById("ownerRefreshBtn").addEventListener("click", loadOwnerOverview);
+      document.getElementById("activitySearchInput").addEventListener("input", renderActivity);
+      document.getElementById("userSearchInput").addEventListener("input", renderUsers);
+      document.getElementById("feedbackFilterSelect").addEventListener("change", renderFeedbacks);
+      document.getElementById("queryFilterSelect").addEventListener("change", renderQueries);
+
+      document.getElementById("showSelectedFeedbackBtn").addEventListener("click", async function () {
+        const checked = Array.from(document.querySelectorAll("#ownerFeedbackList input[data-fb-pick]:checked"));
+        if (!checked.length) return;
+        for (const chk of checked) {
+          const id = chk.getAttribute("data-fb-pick");
+          await window.CampusPortal.apiFetch(`/api/owner/feedback/${encodeURIComponent(id)}/visibility`, {
+            method: "PATCH",
+            body: JSON.stringify({ visibility: "ALL" }),
+          });
+        }
+        window.CampusPortal.renderNotice(notice, "success", `${checked.length} selected feedback(s) are now visible to everyone.`);
+        await loadOwnerOverview();
+      });
+
+      document.getElementById("showSelectedQueriesBtn").addEventListener("click", async function () {
+        const checked = Array.from(document.querySelectorAll("#ownerQueryList input[data-q-pick]:checked"));
+        if (!checked.length) return;
+        for (const chk of checked) {
+          const id = chk.getAttribute("data-q-pick");
+          await window.CampusPortal.apiFetch(`/api/owner/queries/${encodeURIComponent(id)}/visibility`, {
+            method: "PATCH",
+            body: JSON.stringify({ visibility: "ALL" }),
+          });
+        }
+        window.CampusPortal.renderNotice(notice, "success", `${checked.length} selected query/queries are now visible to everyone.`);
+        await loadOwnerOverview();
+      });
+
+      document.getElementById("ownerBackupBtn").addEventListener("click", async function () {
+        try {
+          const token = window.CampusPortal.getToken();
+          const res = await fetch("/api/owner/backup", {
+            headers: token ? { Authorization: "Bearer " + token } : {},
+          });
+          if (!res.ok) throw new Error("Backup failed");
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `campusrecovery-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          window.CampusPortal.renderNotice(notice, "success", "Full data backup downloaded!");
+        } catch (err) {
+          window.CampusPortal.renderNotice(notice, "error", err.message || "Backup download failed.");
+        }
+      });
+
+      await loadOwnerOverview();
+    });
+  </script>
+</body>
+</html>

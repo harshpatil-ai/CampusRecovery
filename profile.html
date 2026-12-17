@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1E40AF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CampusApp">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
+  <title>Student Profile | CampusRecovery</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .profile-page-wrap {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 22px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .profile-hero-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 242, 255, 0.88) 55%, rgba(236, 253, 245, 0.82) 100%);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-glass);
+    }
+
+    html[data-theme="dark"] .profile-hero-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 58, 138, 0.42) 55%, rgba(15, 118, 110, 0.28) 100%);
+      border-color: var(--border-strong);
+    }
+
+    .profile-hero-identity {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .profile-avatar-uploader {
+      position: relative;
+      flex-shrink: 0;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .profile-hero-avatar-btn {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      border: none;
+      padding: 0;
+      background: linear-gradient(135deg, #1E40AF, #0D9488);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(29, 78, 216, 0.22);
+    }
+
+    .profile-hero-avatar-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-camera-badge {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: var(--accent);
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+      cursor: pointer;
+    }
+
+    html[data-theme="dark"] .avatar-camera-badge {
+      background: #0F172A;
+      color: var(--accent-hover);
+    }
+
+    .avatar-action-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-mini-btn {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-settle), color 140ms var(--ease-settle);
+    }
+
+    .avatar-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .profile-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .profile-section-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 255, 0.84) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-glass);
+    }
+
+    html[data-theme="dark"] .profile-section-card {
+      background: linear-gradient(155deg, rgba(17, 24, 39, 0.9) 0%, rgba(15, 23, 42, 0.84) 100%);
+    }
+
+    .profile-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .profile-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .profile-fields-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .prof-field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(248, 250, 252, 0.8);
+      border: 1px solid var(--border-hairline);
+    }
+
+    html[data-theme="dark"] .prof-field-box {
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    .prof-field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .prof-field-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      word-break: break-word;
+      min-height: 20px;
+    }
+
+    .prof-field-value.muted {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .prof-field-input {
+      display: none;
+    }
+
+    .profile-form.is-editing .prof-field-value {
+      display: none;
+    }
+
+    .profile-form.is-editing .prof-field-input {
+      display: block;
+    }
+
+    .profile-form.is-editing .prof-field-box {
+      background: transparent;
+      border-color: transparent;
+      padding: 2px 0;
+    }
+
+    .profile-save-bar {
+      display: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 255, 0.88) 100%);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-glass);
+    }
+
+    html[data-theme="dark"] .profile-save-bar {
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .profile-form.is-editing .profile-save-bar {
+      display: flex;
+    }
+
+    @media (max-width: 780px) {
+      .profile-fields-grid,
+      .profile-fields-grid.two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body data-workspace-shell="true">
+  <main class="profile-page-wrap">
+    <!-- Hero Summary Card -->
+    <section class="profile-hero-card" aria-label="Student Summary">
+      <div class="profile-hero-identity">
+        <div class="profile-avatar-uploader">
+          <button type="button" class="profile-hero-avatar-btn" id="profAvatarBtn" title="Change profile picture" aria-label="Upload profile picture">
+            <span id="profAvatar">S</span>
+          </button>
+          <button type="button" class="avatar-camera-badge" id="avatarCameraBtn" title="Upload photo" aria-label="Upload profile photo">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </button>
+          <input type="file" id="avatarFileInput" accept="image/*" style="display: none;">
+        </div>
+
+        <div style="min-width: 0;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <h1 style="font-size: 21px;" id="profFullName">Loading...</h1>
+            <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">STUDENT</span>
+            <span id="profVerifiedBadge" class="status-label status-found" style="display: none; font-size: 10px;">&#10003; Email Verified</span>
+          </div>
+          <div class="profile-meta-pills">
+            <span style="font-size: 12.5px; color: var(--ink-secondary);" id="profSubtitle">Student Account</span>
+            <span style="font-size: 12px; color: var(--accent); font-weight: 600;" id="profRewardsSummary">0 Reward Points</span>
+          </div>
+          <div class="avatar-action-links">
+            <button type="button" class="avatar-mini-btn" id="uploadPhotoBtn">Upload Photo</button>
+            <button type="button" class="avatar-mini-btn" id="removePhotoBtn" style="display: none; color: var(--status-lost);">Remove Photo</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="editAllBtn" aria-label="Edit Profile">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>Edit Profile</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="profileNotice" class="notice-banner" role="status" aria-live="polite"></div>
+
+    <!-- Editable Personal Info Form -->
+    <form id="profileForm" class="profile-form" style="display: flex; flex-direction: column; gap: 14px;" novalidate>
+      <!-- Section 1: Personal & Contact Information -->
+      <section class="profile-section-card" aria-label="Personal Details">
+        <div class="profile-section-head">
+          <div>
+            <h2 style="font-size: 15.5px;">Personal &amp; Contact Information</h2>
+            <p style="font-size: 12px; color: var(--ink-muted);">Your personal identity, date of birth, contact, and emergency details</p>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid">
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editFirstName">First Name</label>
+            <div class="prof-field-value" id="viewFirstName">-</div>
+            <input type="text" id="editFirstName" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editMiddleName">Middle Name</label>
+            <div class="prof-field-value" id="viewMiddleName">-</div>
+            <input type="text" id="editMiddleName" class="form-input prof-field-input" placeholder="Enter middle name" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editLastName">Last Name</label>
+            <div class="prof-field-value" id="viewLastName">-</div>
+            <input type="text" id="editLastName" class="form-input prof-field-input" required>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid two-col" style="margin-top: 10px;">
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editEmail">Personal Email</label>
+            <div class="prof-field-value" id="viewEmail">-</div>
+            <input type="email" id="editEmail" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editMobile">Mobile No.</label>
+            <div class="prof-field-value tabular-nums" id="viewMobile">-</div>
+            <input type="tel" id="editMobile" class="form-input prof-field-input" required>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid" style="margin-top: 10px;">
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editDob">Date of Birth</label>
+            <div class="prof-field-value tabular-nums" id="viewDob">-</div>
+            <input type="date" id="editDob" class="form-input prof-field-input">
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editGender">Gender</label>
+            <div class="prof-field-value" id="viewGender">-</div>
+            <select id="editGender" class="form-select prof-field-input">
+              <option value="">Select Gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editBloodGroup">Blood Group</label>
+            <div class="prof-field-value" id="viewBloodGroup">-</div>
+            <select id="editBloodGroup" class="form-select prof-field-input">
+              <option value="">Select Blood Group</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid two-col" style="margin-top: 10px;">
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editEmergencyContact">Emergency / Guardian Contact</label>
+            <div class="prof-field-value tabular-nums" id="viewEmergencyContact">-</div>
+            <input type="tel" id="editEmergencyContact" class="form-input prof-field-input" placeholder="e.g. 9876543210">
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editAddress">Hostel / Local Address</label>
+            <div class="prof-field-value" id="viewAddress">-</div>
+            <input type="text" id="editAddress" class="form-input prof-field-input" placeholder="e.g. Boys Hostel Room 204 / Area">
+          </div>
+
+          <div class="prof-field-box" style="grid-column: 1 / -1;">
+            <label class="prof-field-label" for="editBio">Short Bio / Note</label>
+            <div class="prof-field-value" id="viewBio">-</div>
+            <input type="text" id="editBio" class="form-input prof-field-input" placeholder="e.g. Computer Engineering student, active campus volunteer">
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Academic Info -->
+      <section class="profile-section-card" aria-label="Academic Information">
+        <div class="profile-section-head">
+          <div>
+            <h2 style="font-size: 15.5px;">Academic Details</h2>
+            <p style="font-size: 12px; color: var(--ink-muted);">PRN, Roll Number, Department, and Academic Year</p>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid two-col">
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editPrn">PRN No.</label>
+            <div class="prof-field-value tabular-nums" id="viewPrn">-</div>
+            <input type="text" id="editPrn" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editRollNo">Roll No.</label>
+            <div class="prof-field-value tabular-nums" id="viewRollNo">-</div>
+            <input type="text" id="editRollNo" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editDepartment">Department</label>
+            <div class="prof-field-value" id="viewDepartment">-</div>
+            <input type="text" id="editDepartment" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editYear">Academic Year</label>
+            <div class="prof-field-value" id="viewYear">-</div>
+            <select id="editYear" class="form-select prof-field-input">
+              <option value="">Select Year</option>
+              <option value="First Year">First Year</option>
+              <option value="Second Year">Second Year</option>
+              <option value="Third Year">Third Year</option>
+              <option value="Final Year">Final Year</option>
+              <option value="Postgraduate">Postgraduate</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: College & Location -->
+      <section class="profile-section-card" aria-label="College and Location Information">
+        <div class="profile-section-head">
+          <div>
+            <h2 style="font-size: 15.5px;">College &amp; Campus Location</h2>
+            <p style="font-size: 12px; color: var(--ink-muted);">Institution and region details</p>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid two-col">
+          <div class="prof-field-box" style="grid-column: 1 / -1;">
+            <label class="prof-field-label" for="editCollegeName">College Name</label>
+            <div class="prof-field-value" id="viewCollegeName">-</div>
+            <input type="text" id="editCollegeName" class="form-input prof-field-input" required>
+          </div>
+        </div>
+
+        <div class="profile-fields-grid" style="margin-top: 10px;">
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editCity">City</label>
+            <div class="prof-field-value" id="viewCity">-</div>
+            <input type="text" id="editCity" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editState">State</label>
+            <div class="prof-field-value" id="viewState">-</div>
+            <input type="text" id="editState" class="form-input prof-field-input" required>
+          </div>
+
+          <div class="prof-field-box">
+            <label class="prof-field-label" for="editCountry">Country</label>
+            <div class="prof-field-value" id="viewCountry">-</div>
+            <input type="text" id="editCountry" class="form-input prof-field-input" required>
+          </div>
+        </div>
+      </section>
+
+      <!-- Save / Cancel Bar -->
+      <div class="profile-save-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="cancelEditBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="saveProfileBtn">Save Changes</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async function () {
+      const ok = await window.CampusPortal.requireSession();
+      if (!ok) return;
+
+      const profileForm = document.getElementById("profileForm");
+      const profileNotice = document.getElementById("profileNotice");
+      const editAllBtn = document.getElementById("editAllBtn");
+      const cancelEditBtn = document.getElementById("cancelEditBtn");
+      const saveProfileBtn = document.getElementById("saveProfileBtn");
+      const avatarFileInput = document.getElementById("avatarFileInput");
+      const removePhotoBtn = document.getElementById("removePhotoBtn");
+
+      let currentUser = null;
+
+      function setField(viewId, inputId, value, fallbackText) {
+        const val = String(value || "").trim();
+        const viewEl = document.getElementById(viewId);
+        const inputEl = document.getElementById(inputId);
+        if (viewEl) {
+          viewEl.textContent = val || fallbackText || "Not set";
+          viewEl.classList.toggle("muted", !val);
+        }
+        if (inputEl) {
+          inputEl.value = val;
+        }
+      }
+
+      function populateProfile(user) {
+        currentUser = user || {};
+        // Always display Name + Surname cleanly even when Middle Name is stored
+        const displayName = window.CampusPortal.getDisplayName(user);
+        document.getElementById("profFullName").textContent = displayName;
+        window.CampusPortal.renderAvatarEl(document.getElementById("profAvatarBtn"), user);
+        window.CampusPortal.syncShellProfile(user);
+
+        removePhotoBtn.style.display = user.avatarUrl ? "inline-flex" : "none";
+
+        const subParts = [user.prn, user.department, user.collegeName].filter(Boolean);
+        document.getElementById("profSubtitle").textContent = subParts.join(" • ") || "Private Student Account";
+        document.getElementById("profRewardsSummary").textContent = `${Number(user.rewardPoints) || 0} Reward Points • ${Number(user.returnsCount) || 0} Returns`;
+
+        const verifiedBadge = document.getElementById("profVerifiedBadge");
+        if (verifiedBadge) {
+          verifiedBadge.style.display = user.emailVerified ? "inline-flex" : "none";
+        }
+
+        setField("viewFirstName", "editFirstName", user.firstName);
+        setField("viewMiddleName", "editMiddleName", user.middleName, "Not set");
+        setField("viewLastName", "editLastName", user.lastName);
+        setField("viewEmail", "editEmail", user.email);
+        setField("viewMobile", "editMobile", user.mobileNo);
+        setField("viewDob", "editDob", user.dob, "Not set");
+        setField("viewGender", "editGender", user.gender, "Not set");
+        setField("viewBloodGroup", "editBloodGroup", user.bloodGroup, "Not set");
+        setField("viewEmergencyContact", "editEmergencyContact", user.emergencyContact, "Not set");
+        setField("viewAddress", "editAddress", user.address, "Not set");
+        setField("viewBio", "editBio", user.bio, "Not set");
+        setField("viewPrn", "editPrn", user.prn);
+        setField("viewRollNo", "editRollNo", user.rollNo);
+        setField("viewDepartment", "editDepartment", user.department);
+        setField("viewYear", "editYear", user.year, "Not specified");
+        setField("viewCollegeName", "editCollegeName", user.collegeName);
+        setField("viewCity", "editCity", user.city);
+        setField("viewState", "editState", user.state);
+        setField("viewCountry", "editCountry", user.country);
+      }
+
+      function setEditMode(editing) {
+        profileForm.classList.toggle("is-editing", Boolean(editing));
+        editAllBtn.style.display = editing ? "none" : "inline-flex";
+        if (editing) {
+          setTimeout(function () {
+            document.getElementById("editFirstName").focus();
+          }, 30);
+        }
+      }
+
+      editAllBtn.addEventListener("click", function () {
+        window.CampusPortal.clearNotice(profileNotice);
+        setEditMode(true);
+      });
+
+      cancelEditBtn.addEventListener("click", function () {
+        window.CampusPortal.clearNotice(profileNotice);
+        if (currentUser) populateProfile(currentUser);
+        setEditMode(false);
+      });
+
+      function triggerPhotoPick() {
+        avatarFileInput.click();
+      }
+      document.getElementById("profAvatarBtn").addEventListener("click", triggerPhotoPick);
+      document.getElementById("avatarCameraBtn").addEventListener("click", triggerPhotoPick);
+      document.getElementById("uploadPhotoBtn").addEventListener("click", triggerPhotoPick);
+
+      function compressAvatarToDataUrl(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onerror = function () { reject(new Error("Could not read image file.")); };
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onerror = function () { reject(new Error("Invalid image file.")); };
+            img.onload = function () {
+              const size = 240;
+              const canvas = document.createElement("canvas");
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext("2d");
+              const minSide = Math.min(img.width, img.height);
+              const sx = (img.width - minSide) / 2;
+              const sy = (img.height - minSide) / 2;
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+              resolve(canvas.toDataURL("image/jpeg", 0.84));
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      avatarFileInput.addEventListener("change", async function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        window.CampusPortal.clearNotice(profileNotice);
+        if (!file.type.startsWith("image/")) {
+          window.CampusPortal.renderNotice(profileNotice, "error", "Please select a JPG, PNG, or WEBP photo.");
+          avatarFileInput.value = "";
+          return;
+        }
+        try {
+          const dataUrl = await compressAvatarToDataUrl(file);
+          const res = await window.CampusPortal.apiFetch("/api/auth/me", {
+            method: "PATCH",
+            body: JSON.stringify({ avatarUrl: dataUrl }),
+          });
+          if (res.user) populateProfile(res.user);
+          window.CampusPortal.renderNotice(profileNotice, "success", res.message || "Profile picture updated!");
+        } catch (err) {
+          window.CampusPortal.renderNotice(profileNotice, "error", err.message || "Could not upload profile picture.");
+        } finally {
+          avatarFileInput.value = "";
+        }
+      });
+
+      removePhotoBtn.addEventListener("click", async function () {
+        window.CampusPortal.clearNotice(profileNotice);
+        removePhotoBtn.disabled = true;
+        try {
+          const res = await window.CampusPortal.apiFetch("/api/auth/me", {
+            method: "PATCH",
+            body: JSON.stringify({ avatarUrl: "" }),
+          });
+          if (res.user) populateProfile(res.user);
+          window.CampusPortal.renderNotice(profileNotice, "success", res.message || "Profile picture removed.");
+        } catch (err) {
+          window.CampusPortal.renderNotice(profileNotice, "error", err.message || "Could not remove photo.");
+        } finally {
+          removePhotoBtn.disabled = false;
+        }
+      });
+
+      profileForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        window.CampusPortal.clearNotice(profileNotice);
+
+        const payload = {
+          firstName: document.getElementById("editFirstName").value.trim(),
+          middleName: document.getElementById("editMiddleName").value.trim(),
+          lastName: document.getElementById("editLastName").value.trim(),
+          email: document.getElementById("editEmail").value.trim(),
+          mobileNo: document.getElementById("editMobile").value.trim(),
+          dob: document.getElementById("editDob").value.trim(),
+          gender: document.getElementById("editGender").value.trim(),
+          bloodGroup: document.getElementById("editBloodGroup").value.trim(),
+          emergencyContact: document.getElementById("editEmergencyContact").value.trim(),
+          address: document.getElementById("editAddress").value.trim(),
+          bio: document.getElementById("editBio").value.trim(),
+          prn: document.getElementById("editPrn").value.trim(),
+          rollNo: document.getElementById("editRollNo").value.trim(),
+          department: document.getElementById("editDepartment").value.trim(),
+          year: document.getElementById("editYear").value.trim(),
+          collegeName: document.getElementById("editCollegeName").value.trim(),
+          city: document.getElementById("editCity").value.trim(),
+          state: document.getElementById("editState").value.trim(),
+          country: document.getElementById("editCountry").value.trim(),
+        };
+
+        if (!payload.firstName || !payload.middleName || !payload.lastName) {
+          window.CampusPortal.renderNotice(profileNotice, "error", "First Name, Middle Name, and Last Name are required.");
+          return;
+        }
+
+        saveProfileBtn.disabled = true;
+        try {
+          const res = await window.CampusPortal.apiFetch("/api/auth/me", {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          });
+          if (res.user) {
+            populateProfile(res.user);
+          }
+          setEditMode(false);
+          window.CampusPortal.renderNotice(profileNotice, "success", res.message || "Personal information updated!");
+        } catch (err) {
+          window.CampusPortal.renderNotice(profileNotice, "error", err.message || "Could not update profile.");
+        } finally {
+          saveProfileBtn.disabled = false;
+        }
+      });
+
+      try {
+        const user = await window.CampusPortal.fetchMyProfile();
+        if (user) {
+          populateProfile(user);
+        }
+      } catch (err) {
+        window.CampusPortal.renderNotice(profileNotice, "error", err.message || "Could not load your profile.");
+      }
+    });
+  </script>
+</body>
+</html>
