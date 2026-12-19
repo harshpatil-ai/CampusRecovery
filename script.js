@@ -831,6 +831,24 @@
             </div>
 
             <div class="topbar-right">
+              <div class="dropdown-anchor" id="notifAnchor">
+                <button type="button" class="topbar-notif-btn" id="topbarNotifBtn" aria-label="Notifications" aria-expanded="false" title="Notifications">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                  </svg>
+                  <span class="topbar-notif-badge" id="topbarNotifBadge">0</span>
+                </button>
+                <div class="glass-dropdown notif-dropdown" id="topbarNotifDropdown" role="dialog" aria-label="Notifications">
+                  <div class="notif-dropdown-head">
+                    <span class="notif-dropdown-title">Notifications</span>
+                    <button type="button" class="notif-mark-btn" id="notifMarkAllReadBtn">Mark all read</button>
+                  </div>
+                  <div class="notif-list" id="topbarNotifList">
+                    <div class="notif-empty">Loading notifications...</div>
+                  </div>
+                </div>
+              </div>
               <div class="dropdown-anchor">
                 <button type="button" class="topbar-avatar-btn" id="topbarProfileBtn" aria-label="Open profile menu" aria-expanded="false">
                   <span class="profile-avatar" id="topbarAvatar" aria-hidden="true">S</span>
@@ -921,10 +939,83 @@
 
     const topbarProfileBtn = document.getElementById("topbarProfileBtn");
     const topbarProfileDropdown = document.getElementById("topbarProfileDropdown");
+    const topbarNotifBtn = document.getElementById("topbarNotifBtn");
+    const topbarNotifDropdown = document.getElementById("topbarNotifDropdown");
+    const topbarNotifBadge = document.getElementById("topbarNotifBadge");
+    const topbarNotifList = document.getElementById("topbarNotifList");
+    const notifMarkAllReadBtn = document.getElementById("notifMarkAllReadBtn");
 
     function closeTopbarDropdown() {
       if (topbarProfileDropdown) topbarProfileDropdown.classList.remove("open");
       if (topbarProfileBtn) topbarProfileBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function closeNotifDropdown() {
+      if (topbarNotifDropdown) topbarNotifDropdown.classList.remove("open");
+      if (topbarNotifBtn) topbarNotifBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function formatNotifTime(iso) {
+      if (!iso) return "";
+      const diffMs = Date.now() - new Date(iso).getTime();
+      if (!Number.isFinite(diffMs) || diffMs < 0) return "Now";
+      const mins = Math.floor(diffMs / 60000);
+      if (mins < 1) return "Just now";
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      if (days < 7) return `${days}d ago`;
+      return new Date(iso).toLocaleDateString();
+    }
+
+    function updateNotifBadge(count) {
+      if (!topbarNotifBadge) return;
+      const n = Math.max(0, Number(count) || 0);
+      if (n > 0) {
+        topbarNotifBadge.textContent = n > 99 ? "99+" : String(n);
+        topbarNotifBadge.classList.add("show");
+      } else {
+        topbarNotifBadge.textContent = "0";
+        topbarNotifBadge.classList.remove("show");
+      }
+      if (notifMarkAllReadBtn) {
+        notifMarkAllReadBtn.disabled = n === 0;
+      }
+    }
+
+    async function loadNotifications() {
+      if (!topbarNotifList) return;
+      if (!getToken()) return;
+      try {
+        const res = await apiFetch("/api/notifications", { method: "GET", skipAuthRedirect: true });
+        if (!res || !res.success) return;
+        const items = Array.isArray(res.notifications) ? res.notifications : [];
+        updateNotifBadge(res.unreadCount || 0);
+        if (!items.length) {
+          topbarNotifList.innerHTML = `<div class="notif-empty">No notifications yet.</div>`;
+          return;
+        }
+        topbarNotifList.innerHTML = items
+          .map(function (n) {
+            const safeHref = String(n.href || "dashboard.html").replace(/[^a-zA-Z0-9._\-#?&=]/g, "");
+            return `
+              <a href="${escapeHtml(safeHref)}" class="notif-item${n.unread ? " unread" : ""}">
+                <div class="notif-item-top">
+                  <span class="notif-item-title">
+                    ${n.unread ? `<span class="notif-unread-dot" aria-hidden="true"></span>` : ""}
+                    <span>${escapeHtml(n.title || "Notification")}</span>
+                  </span>
+                  <span class="notif-item-time">${escapeHtml(formatNotifTime(n.createdAt))}</span>
+                </div>
+                <div class="notif-item-body">${escapeHtml(n.body || "")}</div>
+              </a>
+            `;
+          })
+          .join("");
+      } catch {
+        // leave silently when offline or unauthenticated
+      }
     }
 
     if (topbarProfileBtn && topbarProfileDropdown) {
@@ -932,22 +1023,67 @@
         e.stopPropagation();
         const willOpen = !topbarProfileDropdown.classList.contains("open");
         closeTopbarDropdown();
+        closeNotifDropdown();
         if (willOpen) {
           topbarProfileDropdown.classList.add("open");
           topbarProfileBtn.setAttribute("aria-expanded", "true");
         }
       });
+    }
 
-      document.addEventListener("click", function (e) {
-        if (!topbarProfileDropdown.contains(e.target) && !topbarProfileBtn.contains(e.target)) {
-          closeTopbarDropdown();
+    if (topbarNotifBtn && topbarNotifDropdown) {
+      topbarNotifBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const willOpen = !topbarNotifDropdown.classList.contains("open");
+        closeTopbarDropdown();
+        closeNotifDropdown();
+        if (willOpen) {
+          topbarNotifDropdown.classList.add("open");
+          topbarNotifBtn.setAttribute("aria-expanded", "true");
+          loadNotifications();
         }
       });
 
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeTopbarDropdown();
-      });
+      if (notifMarkAllReadBtn) {
+        notifMarkAllReadBtn.addEventListener("click", async function (e) {
+          e.stopPropagation();
+          notifMarkAllReadBtn.disabled = true;
+          try {
+            await apiFetch("/api/notifications/read", { method: "POST", skipAuthRedirect: true });
+            updateNotifBadge(0);
+            if (topbarNotifList) {
+              topbarNotifList.querySelectorAll(".notif-item.unread").forEach(function (el) {
+                el.classList.remove("unread");
+              });
+              topbarNotifList.querySelectorAll(".notif-unread-dot").forEach(function (el) {
+                el.remove();
+              });
+            }
+          } catch {
+            notifMarkAllReadBtn.disabled = false;
+          }
+        });
+      }
+
+      loadNotifications();
+      setInterval(loadNotifications, 60000);
     }
+
+    document.addEventListener("click", function (e) {
+      if (topbarProfileDropdown && topbarProfileBtn && !topbarProfileDropdown.contains(e.target) && !topbarProfileBtn.contains(e.target)) {
+        closeTopbarDropdown();
+      }
+      if (topbarNotifDropdown && topbarNotifBtn && !topbarNotifDropdown.contains(e.target) && !topbarNotifBtn.contains(e.target)) {
+        closeNotifDropdown();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        closeTopbarDropdown();
+        closeNotifDropdown();
+      }
+    });
 
     function signOutNow() {
       clearToken();

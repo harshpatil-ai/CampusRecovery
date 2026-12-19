@@ -814,6 +814,24 @@
         </div>
 
         <div class="topbar-right">
+          <div class="dropdown-anchor" id="notifAnchor">
+            <button type="button" class="topbar-notif-btn" id="topbarNotifBtn" aria-label="Notifications" aria-expanded="false" title="Notifications">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span class="topbar-notif-badge" id="topbarNotifBadge">0</span>
+            </button>
+            <div class="glass-dropdown notif-dropdown" id="topbarNotifDropdown" role="dialog" aria-label="Notifications">
+              <div class="notif-dropdown-head">
+                <span class="notif-dropdown-title">Notifications</span>
+                <button type="button" class="notif-mark-btn" id="notifMarkAllReadBtn">Mark all read</button>
+              </div>
+              <div class="notif-list" id="topbarNotifList">
+                <div class="notif-empty">Loading notifications...</div>
+              </div>
+            </div>
+          </div>
           <!-- Profile Picture Dropdown (Profile, Dark/Light Mode, Change Password, Logout) -->
           <div class="dropdown-anchor">
             <button type="button" class="topbar-avatar-btn" id="topbarProfileBtn" aria-label="Open profile menu" aria-expanded="false">

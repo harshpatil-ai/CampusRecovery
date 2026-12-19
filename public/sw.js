@@ -1,4 +1,4 @@
-const CACHE_VERSION = "campusrecovery-pwa-v8";
+const CACHE_VERSION = "campusrecovery-pwa-v9";
 const APP_SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -52,8 +52,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept auth or QR download responses in SW
-  if (url.pathname.startsWith("/api/auth/") || url.pathname === "/api/public/install-qr") {
+  // Never intercept auth, notifications, or QR download responses in SW
+  if (
+    url.pathname.startsWith("/api/auth/") ||
+    url.pathname.startsWith("/api/notifications") ||
+    url.pathname === "/api/public/install-qr"
+  ) {
     return;
   }
 

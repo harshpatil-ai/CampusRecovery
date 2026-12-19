@@ -250,7 +250,7 @@
       const printBtn = document.getElementById("printPosterBtn");
       const statusEl = document.getElementById("qrActionStatus");
 
-      const origin = (window.location.origin || "").replace("://ais-dev-", "://ais-pre-");
+      const origin = window.location.origin || "";
       const targetUrl = origin + "/install.html";
       const encoded = encodeURIComponent(targetUrl);
       const svgUrl = "/api/public/install-qr?format=svg&url=" + encoded;
@@ -258,6 +258,11 @@
 
       if (qrImg) {
         qrImg.src = svgUrl;
+      }
+
+      if ((window.location.hostname || "").startsWith("ais-dev-") && statusEl) {
+        statusEl.textContent = "Note: Ye preview URL ka QR hai. Sabhi students ke phones par scan karwane ke liye apna Published App URL open karke wahan se QR download karein.";
+        statusEl.classList.add("show");
       }
 
       function showStatus(msg) {

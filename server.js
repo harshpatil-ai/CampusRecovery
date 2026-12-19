@@ -1777,6 +1777,145 @@ app.post("/api/messages/:id/ack", requireAuth, (req, res) => {
   res.json({ success: true, acks: msg.acks });
 });
 
+app.get("/api/notifications", requireAuth, (req, res) => {
+  const store = readStore();
+  const uid = req.user.uid;
+  const user = store.users.find((u) => u.id === uid);
+  if (!user) {
+    return res.status(401).json({ success: false, message: "Session expired." });
+  }
+
+  const ownerAccess = isOwnerUser(user);
+  const lastReadAt = user.notificationsLastReadAt ? String(user.notificationsLastReadAt) : "";
+  const lastReadMs = lastReadAt ? new Date(lastReadAt).getTime() : 0;
+
+  const myItemIds = new Set(
+    store.items.filter((i) => i.reporterId === uid).map((i) => String(i.id))
+  );
+
+  const notifications = [];
+  const pushNotif = (entry) => {
+    const ts = entry.createdAt ? new Date(entry.createdAt).getTime() : 0;
+    notifications.push({
+      id: entry.id,
+      title: entry.title,
+      body: entry.body,
+      category: entry.category,
+      href: entry.href,
+      createdAt: entry.createdAt || new Date().toISOString(),
+      unread: ts > lastReadMs,
+    });
+  };
+
+  // Claims on my reported items & updates on my submitted claims
+  for (const c of store.claims || []) {
+    const isMyItemClaim = c.itemId && myItemIds.has(String(c.itemId)) && c.claimantId !== uid;
+    const isMyClaim = c.claimantId === uid;
+    if (isMyItemClaim) {
+      pushNotif({
+        id: `n_clm_in_${c.id}`,
+        title: `New Claim: ${c.itemName || "Reported Item"}`,
+        body: `Claim code ${c.claimCode || ""} is ${c.status || "Pending"}. Review proof in My Reports.`,
+        category: "CLAIM",
+        href: "my-reports.html",
+        createdAt: c.createdAt,
+      });
+    } else if (isMyClaim) {
+      const qa = Array.isArray(c.qaThread) ? c.qaThread : [];
+      const latestQa = qa.length ? qa[qa.length - 1] : null;
+      pushNotif({
+        id: `n_clm_me_${c.id}_${c.status}_${qa.length}`,
+        title: `Claim Update: ${c.itemName || "Item"}`,
+        body: latestQa
+          ? `New reply on claim ${c.claimCode || ""}: "${String(latestQa.text || latestQa.message || "").slice(0, 80)}"`
+          : `Status for ${c.claimCode || "your claim"} is ${c.status || "Pending"}.`,
+        category: "CLAIM",
+        href: "my-reports.html",
+        createdAt: (latestQa && latestQa.createdAt) || c.updatedAt || c.createdAt,
+      });
+    }
+  }
+
+  // Replies on my queries
+  for (const q of store.queries || []) {
+    if (q.userId === uid && Array.isArray(q.replies) && q.replies.length > 0) {
+      const lastReply = q.replies[q.replies.length - 1];
+      pushNotif({
+        id: `n_qry_${q.id}_${q.replies.length}`,
+        title: `Reply on Query: ${String(q.subject || "Your Question").slice(0, 50)}`,
+        body: String(lastReply.text || lastReply.message || "Someone replied to your query.").slice(0, 100),
+        category: "QUERY",
+        href: "dashboard.html",
+        createdAt: (lastReply && lastReply.createdAt) || q.createdAt,
+      });
+    }
+  }
+
+  // Recent campus broadcasts / alerts posted by others
+  for (const m of (store.messages || []).slice(0, 15)) {
+    if (m.userId && m.userId === uid) continue;
+    pushNotif({
+      id: `n_msg_${m.id}`,
+      title: `${m.tag || "Campus Notice"}${m.location ? ` · ${m.location}` : ""}`,
+      body: String(m.text || "").slice(0, 110),
+      category: "MESSAGE",
+      href: "dashboard.html",
+      createdAt: m.createdAt,
+    });
+  }
+
+  // Owner-only moderation alerts
+  if (ownerAccess) {
+    for (const f of (store.feedbacks || []).filter((x) => x.visibility === "OWNER_ONLY").slice(0, 10)) {
+      pushNotif({
+        id: `n_own_fb_${f.id}`,
+        title: "Owner Review: New Feedback",
+        body: `${f.authorLabel || "Student"}: "${String(f.message || f.comment || "").slice(0, 90)}"`,
+        category: "OWNER",
+        href: "owner.html",
+        createdAt: f.createdAt,
+      });
+    }
+    for (const q of (store.queries || []).filter((x) => x.visibility === "OWNER_ONLY").slice(0, 10)) {
+      pushNotif({
+        id: `n_own_q_${q.id}`,
+        title: "Owner Review: New Query",
+        body: `${q.subject || "Question"} — ${String(q.question || "").slice(0, 80)}`,
+        category: "OWNER",
+        href: "owner.html",
+        createdAt: q.createdAt,
+      });
+    }
+  }
+
+  notifications.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const sliced = notifications.slice(0, 25);
+  const unreadCount = sliced.filter((n) => n.unread).length;
+
+  return res.json({
+    success: true,
+    unreadCount,
+    lastReadAt,
+    notifications: sliced,
+  });
+});
+
+app.post("/api/notifications/read", requireAuth, (req, res) => {
+  const store = readStore();
+  const user = store.users.find((u) => u.id === req.user.uid);
+  if (!user) {
+    return res.status(401).json({ success: false, message: "Session expired." });
+  }
+  const nowIso = new Date().toISOString();
+  user.notificationsLastReadAt = nowIso;
+  writeStore(store);
+  return res.json({
+    success: true,
+    lastReadAt: nowIso,
+    unreadCount: 0,
+  });
+});
+
 // ===============================
 // Lost & Found Items (Separate Queries & Reports + Privacy Masking)
 // ===============================
