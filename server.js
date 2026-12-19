@@ -6,6 +6,9 @@ const fs = require("fs");
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const { GoogleGenAI, ThinkingLevel } = require("@google/genai");
+const QRCode = require("qrcode");
+const { isSqlConfigured, loadAllFromSql, saveAllToSql } = require("./src/db/pg-sync.js");
+const { adminAuth, firebaseConfig } = require("./src/lib/firebase-admin.js");
 require("dotenv").config();
 
 const app = express();
@@ -14,7 +17,7 @@ app.use(cors());
 app.use(express.json({ limit: "6mb" }));
 
 const PORT = process.env.PORT || 3000;
-const TOKEN_SECRET = process.env.JWT_SECRET || "campus_recovery_secret_key";
+const TOKEN_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex");
 const OWNER_EMAIL = String(process.env.OWNER_EMAIL || "harshpatil5787@gmail.com").trim().toLowerCase();
 const DATA_DIR = path.join(__dirname, "data");
 const STORE_FILE = path.join(DATA_DIR, "store.json");
@@ -83,7 +86,47 @@ function ensureStore() {
   }
 }
 
-function readStore() {
+let sqlHydrated = false;
+let sqlHydratePromise = null;
+let memoryStore = null;
+let sqlWriteSeq = 0;
+let sqlWriteChain = Promise.resolve();
+
+async function ensureSqlHydrated() {
+  if (!isSqlConfigured()) {
+    if (!memoryStore) {
+      memoryStore = readLocalStore();
+    }
+    sqlHydrated = true;
+    return;
+  }
+  if (sqlHydrated) return;
+  if (sqlHydratePromise) return sqlHydratePromise;
+
+  sqlHydratePromise = (async () => {
+    try {
+      const remoteStore = await loadAllFromSql();
+      const localStore = readLocalStore();
+      if (remoteStore && storeHasAnyRecords(remoteStore)) {
+        memoryStore = normalizeStoreShape(remoteStore);
+        writeLocalStoreFiles(memoryStore);
+      } else if (storeHasAnyRecords(localStore)) {
+        memoryStore = normalizeStoreShape(localStore);
+        await saveAllToSql(memoryStore);
+      } else {
+        memoryStore = normalizeStoreShape(remoteStore || DEFAULT_STORE);
+      }
+      sqlHydrated = true;
+    } catch (err) {
+      sqlHydratePromise = null;
+      throw err;
+    }
+  })();
+
+  return sqlHydratePromise;
+}
+
+function readLocalStore() {
   ensureStore();
   try {
     const raw = fs.readFileSync(STORE_FILE, "utf8");
@@ -103,15 +146,34 @@ function readStore() {
   }
 }
 
-function writeStore(data) {
+function writeLocalStoreFiles(normalized) {
   ensureStore();
-  const normalized = normalizeStoreShape(data);
   const serialized = JSON.stringify(normalized, null, 2);
   fs.writeFileSync(TMP_STORE_FILE, serialized, "utf8");
   fs.renameSync(TMP_STORE_FILE, STORE_FILE);
   fs.writeFileSync(BACKUP_FILE, serialized, "utf8");
+  return serialized;
+}
 
-  if (mongoReady) {
+function readStore() {
+  if (memoryStore) {
+    return memoryStore;
+  }
+  memoryStore = readLocalStore();
+  return memoryStore;
+}
+
+function writeStore(data) {
+  const normalized = normalizeStoreShape(data);
+  memoryStore = normalized;
+  const serialized = writeLocalStoreFiles(normalized);
+
+  if (isSqlConfigured()) {
+    const snapshot = JSON.parse(serialized);
+    sqlWriteSeq += 1;
+    const prevChain = sqlWriteChain.catch(() => {});
+    sqlWriteChain = prevChain.then(() => saveAllToSql(snapshot));
+  } else if (mongoReady) {
     PortalSnapshot.findOneAndUpdate(
       { key: "primary" },
       { payload: normalized, updatedAt: new Date() },
@@ -124,7 +186,7 @@ function writeStore(data) {
 
 // Optional MongoDB Connection (syncs persistent snapshot if configured)
 mongoose.set("bufferCommands", false);
-if (process.env.MONGO_URI) {
+if (process.env.MONGO_URI && !isSqlConfigured()) {
   mongoose
     .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 3000 })
     .then(async () => {
@@ -155,7 +217,10 @@ if (process.env.MONGO_URI) {
 
 function isOwnerUser(user) {
   if (!user || !user.email) return false;
-  return String(user.email).trim().toLowerCase() === OWNER_EMAIL;
+  return (
+    String(user.email).trim().toLowerCase() === OWNER_EMAIL &&
+    user.emailVerified === true
+  );
 }
 
 function recordActivity(store, entry) {
@@ -226,7 +291,11 @@ function verifyToken(token) {
     .createHmac("sha256", TOKEN_SECRET)
     .update(`${header}.${body}`)
     .digest("base64url");
-  if (sig !== expected) return null;
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expected);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
   try {
     const decoded = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
     if (!decoded || !decoded.uid || decoded.exp < Date.now()) return null;
@@ -299,15 +368,178 @@ const staticCacheOptions = {
     }
   },
 };
+const BLOCKED_STATIC_PREFIXES = [
+  "/data/",
+  "/src/db/",
+  "/src/lib/",
+  "/src/middleware/",
+  "/node_modules/",
+  "/.git/",
+  "/.aistudio/",
+  "/drizzle/",
+];
+const BLOCKED_STATIC_FILES = new Set([
+  "/data",
+  "/server.js",
+  "/auth.js",
+  "/authcontroller.js",
+  "/authroutes.js",
+  "/user.js",
+  "/claim.js",
+  "/package.json",
+  "/package-lock.json",
+  "/bun.lock",
+  "/firebase-applet-config.json",
+  "/metadata.json",
+  "/.env",
+  "/.env.example",
+  "/.gitignore",
+]);
+
+function blockSensitiveStatic(req, res, next) {
+  let reqPath = "";
+  try {
+    reqPath = decodeURIComponent(req.path || "").replace(/\\/g, "/");
+  } catch {
+    return res.status(400).end();
+  }
+  const normalized = path.posix.normalize(reqPath).toLowerCase();
+  if (
+    BLOCKED_STATIC_FILES.has(normalized) ||
+    BLOCKED_STATIC_PREFIXES.some((p) => normalized.startsWith(p)) ||
+    /\/\.[^/]+/.test(normalized)
+  ) {
+    return res.status(404).end();
+  }
+  return next();
+}
+
 app.use(express.static(path.join(__dirname, "public"), staticCacheOptions));
-app.use(express.static(__dirname, staticCacheOptions));
-app.use("/css", express.static(__dirname, staticCacheOptions));
+app.use(blockSensitiveStatic, express.static(__dirname, staticCacheOptions));
+app.use("/css", blockSensitiveStatic, express.static(__dirname, staticCacheOptions));
 
 // ===============================
 // Health
 // ===============================
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "College Lost & Found API Running" });
+});
+
+app.get("/api/public/firebase-config", (req, res) => {
+  res.json({
+    apiKey: firebaseConfig.apiKey || "",
+    authDomain: firebaseConfig.authDomain || "",
+    projectId: firebaseConfig.projectId || "",
+    appId: firebaseConfig.appId || "",
+    storageBucket: firebaseConfig.storageBucket || "",
+    messagingSenderId: firebaseConfig.messagingSenderId || "",
+  });
+});
+
+app.get("/api/public/install-qr", async (req, res) => {
+  try {
+    const rawUrl = String(req.query.url || "").trim();
+    const protoHeader = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+    const protocol = protoHeader || req.protocol || "https";
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+    let targetUrl = rawUrl || `${protocol}://${host}/install.html`;
+
+    let parsed;
+    try {
+      parsed = new URL(targetUrl);
+    } catch {
+      return res.status(400).json({ success: false, message: "Invalid QR target URL." });
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return res.status(400).json({ success: false, message: "Only http/https URLs are supported." });
+    }
+    targetUrl = parsed.toString();
+
+    const format = String(req.query.format || "svg").toLowerCase() === "png" ? "png" : "svg";
+    const wantsDownload = String(req.query.download || "") === "1";
+
+    if (format === "png") {
+      const pngBuffer = await QRCode.toBuffer(targetUrl, {
+        type: "png",
+        width: 1080,
+        margin: 2,
+        errorCorrectionLevel: "H",
+        color: {
+          dark: "#0F172A",
+          light: "#FFFFFF",
+        },
+      });
+      res.setHeader("Content-Type", "image/png");
+      res.setHeader("Content-Length", String(pngBuffer.length));
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      if (wantsDownload) {
+        res.setHeader("Content-Disposition", 'attachment; filename="campusrecovery-install-qr.png"');
+      }
+      return res.end(pngBuffer);
+    }
+
+    const svg = await QRCode.toString(targetUrl, {
+      type: "svg",
+      width: 360,
+      margin: 2,
+      errorCorrectionLevel: "H",
+      color: {
+        dark: "#0F172A",
+        light: "#FFFFFF",
+      },
+    });
+    res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache");
+    if (wantsDownload) {
+      res.setHeader("Content-Disposition", 'attachment; filename="campusrecovery-install-qr.svg"');
+    }
+    return res.send(svg);
+  } catch (err) {
+    console.error("QR generation error:", err && err.message ? err.message : err);
+    return res.status(500).json({ success: false, message: "Could not generate QR code." });
+  }
+});
+
+// Lazy Cloud SQL hydration & atomic write flush for all API routes (no eager startup probes)
+app.use("/api", async (req, res, next) => {
+  if (
+    req.path === "/health" ||
+    req.path === "/public/firebase-config" ||
+    req.path === "/public/install-qr"
+  ) {
+    return next();
+  }
+  try {
+    await ensureSqlHydrated();
+  } catch (err) {
+    console.error("Cloud SQL hydration error:", err);
+    return res.status(503).json({
+      success: false,
+      message: "Database is temporarily unavailable. Please try again in a moment.",
+    });
+  }
+
+  const startSeq = sqlWriteSeq;
+  const origJson = res.json.bind(res);
+  res.json = function (body) {
+    if (isSqlConfigured() && sqlWriteSeq !== startSeq) {
+      const pending = sqlWriteChain;
+      pending
+        .then(() => origJson(body))
+        .catch(() => {
+          res.status(500);
+          return origJson({
+            success: false,
+            message: "Database save failed. Please try again later.",
+          });
+        });
+      return res;
+    }
+    return origJson(body);
+  };
+
+  next();
 });
 
 // ===============================
@@ -333,6 +565,13 @@ app.post("/api/auth/register/request-code", async (req, res) => {
     (u) => u.email === cleanEmail || (cleanPrn && u.prn === cleanPrn)
   );
   if (duplicate) {
+    if (duplicate.email === cleanEmail && !duplicate.passwordHash && duplicate.firebaseUid) {
+      return res.status(409).json({
+        success: false,
+        code: "GOOGLE_ACCOUNT_EXISTS",
+        message: "This email is already registered with Google Sign-In. Please switch to Sign In and click 'Continue with Google'.",
+      });
+    }
     return res.status(409).json({
       success: false,
       message: "An account with this Email or PRN already exists. Please sign in.",
@@ -453,7 +692,6 @@ app.post("/api/auth/register", (req, res) => {
     year,
     email,
     password,
-    useDefaultPassword,
     emailVerificationToken,
   } = req.body || {};
 
@@ -474,8 +712,7 @@ app.post("/api/auth/register", (req, res) => {
   const cleanDept = String(department || "").trim();
   const cleanYear = String(year || "").trim();
   const cleanEmail = String(email || "").trim().toLowerCase();
-  const usingDefaultPw = Boolean(useDefaultPassword);
-  const cleanPassword = usingDefaultPw ? "1234" : String(password || "");
+  const cleanPassword = String(password || "");
   const cleanVerifyToken = String(emailVerificationToken || "").trim();
 
   if (
@@ -514,7 +751,7 @@ app.post("/api/auth/register", (req, res) => {
     });
   }
 
-  if (!usingDefaultPw && !/[^A-Za-z0-9\s]/.test(cleanPassword)) {
+  if (!/[^A-Za-z0-9\s]/.test(cleanPassword)) {
     return res.status(400).json({
       success: false,
       message: "Password must include at least one special character (e.g. @, #, $, !, %, &).",
@@ -526,6 +763,13 @@ app.post("/api/auth/register", (req, res) => {
     (u) => u.email === cleanEmail || u.prn === cleanPrn
   );
   if (duplicate) {
+    if (duplicate.email === cleanEmail && !duplicate.passwordHash && duplicate.firebaseUid) {
+      return res.status(409).json({
+        success: false,
+        code: "GOOGLE_ACCOUNT_EXISTS",
+        message: "This email is already registered with Google Sign-In. Please switch to Sign In and click 'Continue with Google'.",
+      });
+    }
     return res.status(409).json({
       success: false,
       message: "An account with this Email or PRN already exists. Please sign in.",
@@ -591,6 +835,14 @@ app.post("/api/auth/login", (req, res) => {
     (u) => u.email === lower || u.prn === upper || u.rollNo === upper
   );
 
+  if (user && !user.passwordHash && user.firebaseUid) {
+    return res.status(401).json({
+      success: false,
+      code: "GOOGLE_SIGN_IN_ONLY",
+      message: "This account was created with Google Sign-In and has no password yet. Please click 'Continue with Google' below to sign in.",
+    });
+  }
+
   if (!user || !verifyPassword(cleanPassword, user.passwordHash)) {
     return res.status(401).json({
       success: false,
@@ -611,6 +863,115 @@ app.post("/api/auth/login", (req, res) => {
   return res.json({
     success: true,
     message: "Signed in successfully.",
+    token,
+  });
+});
+
+app.post("/api/auth/google", async (req, res) => {
+  const authHeader = req.headers.authorization || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!idToken) {
+    return res.status(401).json({
+      success: false,
+      message: "Missing Google authentication token.",
+    });
+  }
+
+  let decoded;
+  try {
+    decoded = await adminAuth.verifyIdToken(idToken);
+  } catch (err) {
+    console.error("Firebase ID token verification failed:", err && err.message ? err.message : err);
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired Google sign-in token.",
+    });
+  }
+
+  const cleanEmail = String(decoded.email || "").trim().toLowerCase();
+  if (!cleanEmail) {
+    return res.status(400).json({
+      success: false,
+      message: "Your Google account did not return an email address.",
+    });
+  }
+  if (decoded.email_verified !== true) {
+    return res.status(403).json({
+      success: false,
+      message: "Please verify your Google email address before signing in.",
+    });
+  }
+
+  const store = readStore();
+  let user = store.users.find(
+    (u) => (u.firebaseUid && u.firebaseUid === decoded.uid) || u.email === cleanEmail
+  );
+
+  if (user) {
+    if (user.firebaseUid && user.firebaseUid !== decoded.uid) {
+      return res.status(403).json({
+        success: false,
+        message: "This account is already linked to another sign-in identity.",
+      });
+    }
+    user.firebaseUid = decoded.uid;
+    user.emailVerified = true;
+    if (!user.photoUrl && decoded.picture) {
+      user.photoUrl = String(decoded.picture);
+    }
+    recordActivity(store, {
+      action: "SIGN_IN",
+      actorUser: user,
+      targetType: "USER",
+      targetId: user.id,
+      summary: `${user.name || user.email} signed in with Google.`,
+    });
+    writeStore(store);
+  } else {
+    const rawName = String(decoded.name || cleanEmail.split("@")[0] || "Student").trim();
+    const parts = rawName.split(/\s+/).filter(Boolean);
+    const firstName = parts[0] || "Student";
+    const lastName = parts.length > 1 ? parts[parts.length - 1] : "";
+    const middleName = parts.length > 2 ? parts.slice(1, -1).join(" ") : "";
+
+    user = {
+      id: `usr_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+      firebaseUid: decoded.uid,
+      firstName,
+      middleName,
+      lastName,
+      name: rawName,
+      collegeName: "",
+      country: "India",
+      state: "",
+      city: "",
+      rollNo: "",
+      prn: "",
+      mobileNo: "",
+      department: "",
+      year: "",
+      email: cleanEmail,
+      emailVerified: true,
+      photoUrl: decoded.picture ? String(decoded.picture) : "",
+      passwordHash: "",
+      createdAt: new Date().toISOString(),
+    };
+
+    store.users.push(user);
+    recordActivity(store, {
+      action: "ACCOUNT_CREATED",
+      actorUser: user,
+      targetType: "USER",
+      targetId: user.id,
+      summary: `${rawName} created an account using Google Sign-In.`,
+    });
+    writeStore(store);
+  }
+
+  const token = signToken({ uid: user.id });
+  return res.json({
+    success: true,
+    message: "Signed in with Google.",
     token,
   });
 });
@@ -773,6 +1134,21 @@ app.patch("/api/auth/me", requireAuth, (req, res) => {
     });
   }
 
+  if (cleanEmail === OWNER_EMAIL && String(current.email || "").trim().toLowerCase() !== OWNER_EMAIL) {
+    return res.status(403).json({
+      success: false,
+      message: "This email address is reserved strictly for the app owner.",
+    });
+  }
+
+  const emailChanged = cleanEmail !== String(current.email || "").trim().toLowerCase();
+  if (String(current.email || "").trim().toLowerCase() === OWNER_EMAIL && emailChanged) {
+    return res.status(403).json({
+      success: false,
+      message: "The owner account email cannot be changed from profile edit.",
+    });
+  }
+
   const duplicate = store.users.find(
     (u) => u.id !== current.id && (u.email === cleanEmail || (cleanPrn && u.prn === cleanPrn))
   );
@@ -791,6 +1167,7 @@ app.patch("/api/auth/me", requireAuth, (req, res) => {
     lastName: cleanLast,
     name: displayFullName,
     email: cleanEmail,
+    emailVerified: emailChanged ? false : Boolean(current.emailVerified),
     mobileNo: cleanMobile,
     collegeName: cleanCollege,
     country: cleanCountry,
@@ -2817,7 +3194,7 @@ App Knowledge (CampusRecovery):
 1. Intro & Help Page (index.html): Explains how the portal works, Security Office pickup hours (Library & Student Commons Desk, Mon–Sat 08:30–18:00), and gives access to Sign In / Create Account, Light/Dark theme toggle, and this AI Assistant. Note: Dashboard is kept private until the student signs in.
 2. Sign In / Create Account (login.html):
    - Toggle between "Sign In" and "Create Account" using the tabs at the bottom of the form.
-   - Registration asks for: First Name, Middle Name (optional), Last Name, College Name, Country, State, City, Roll No. in College, PRN No., Mobile No., Department (required), Academic Year (optional), Personal Email, and Password (or optional "Default Password: 1234" toggle for quick onboarding, changeable anytime from Dashboard).
+   - Registration asks for: First Name, Middle Name, Last Name, College Name, Country, State, City, Roll No. in College, PRN No., Mobile No., Department (required), Academic Year (optional), Personal Email, and Password.
    - Custom password rule: Can be any number of words, letters, or numbers, and MUST include at least 1 special character (e.g., @, #, $, !, %, &).
    - Sign In accepts Personal Email, PRN No., or Roll No. along with Password.
 3. Privacy Guarantee:

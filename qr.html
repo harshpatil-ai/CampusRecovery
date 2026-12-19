@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1E40AF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <title>CampusRecovery</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    try {
+      if (!localStorage.getItem("campusToken")) {
+        window.location.replace("login.html");
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .qr-page-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: max(24px, env(safe-area-inset-top, 0px)) 16px max(40px, env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box;
+    }
+
+    .qr-poster-card {
+      width: 100%;
+      max-width: 500px;
+      margin: auto 0;
+      box-sizing: border-box;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 24px;
+      padding: 26px 20px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .qr-brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--ink-primary);
+    }
+
+    .qr-brand-row img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      box-shadow: 0 6px 14px rgba(30, 64, 175, 0.18);
+    }
+
+    .qr-frame {
+      background: #FFFFFF;
+      border: 2px solid var(--border-strong, var(--border-hairline));
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    .qr-frame img {
+      width: 248px;
+      height: 248px;
+      max-width: 68vw;
+      max-height: 68vw;
+      display: block;
+    }
+
+    .qr-url-box {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qr-url-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qr-url-row .form-input {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .qr-action-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .qr-action-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .site-header,
+      .qr-controls-hide-print,
+      .site-footer {
+        display: none !important;
+      }
+
+      body {
+        background: #FFFFFF !important;
+      }
+
+      .qr-page-wrap {
+        padding: 0 !important;
+      }
+
+      .qr-poster-card,
+      html[data-theme="dark"] .qr-poster-card {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        box-shadow: none !important;
+        border: 2px solid #0F172A !important;
+        max-width: 440px !important;
+        margin: 40px auto !important;
+      }
+
+      .qr-brand-row,
+      .qr-poster-card h1 {
+        color: #0F172A !important;
+      }
+    }
+
+    html[data-theme="dark"] .qr-poster-card {
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .qr-action-status {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin: 0;
+      display: none;
+    }
+
+    .qr-action-status.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="index.html" class="brand-wordmark">
+        <span class="brand-mark-svg" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"></path>
+            <circle cx="12" cy="11" r="2.5"></circle>
+          </svg>
+        </span>
+        <span>CampusRecovery</span>
+      </a>
+      <div class="header-actions">
+        <a href="owner.html" class="btn btn-primary btn-sm">Owner Control</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="qr-page-wrap" id="qrProtectedWrap" style="visibility: hidden;">
+    <section class="qr-poster-card" aria-label="CampusRecovery Install QR Poster">
+      <div class="qr-brand-row">
+        <img src="/pwa-192x192.png" alt="CampusRecovery">
+        <span>CampusRecovery</span>
+      </div>
+
+      <div>
+        <h1 style="font-size: 22px; line-height: 1.25; margin: 0;">Scan to Install CampusRecovery App</h1>
+      </div>
+
+      <div class="qr-frame">
+        <img id="installQrImg" src="/api/public/install-qr?format=svg" alt="Scan to Install CampusRecovery App QR Code">
+      </div>
+
+      <div class="qr-action-grid qr-controls-hide-print">
+        <button type="button" class="btn btn-primary" id="downloadQrPngBtn">
+          Download QR (PNG)
+        </button>
+        <button type="button" class="btn btn-secondary" id="printPosterBtn">
+          Print QR Poster
+        </button>
+      </div>
+
+      <p id="qrActionStatus" class="qr-action-status qr-controls-hide-print" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    (async function () {
+      const ok = await window.CampusPortal.requireSession();
+      if (!ok) return;
+
+      let me = null;
+      try {
+        me = await window.CampusPortal.fetchMyProfile();
+      } catch (e) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      const isStrictOwner = Boolean(
+        me &&
+        me.isOwner === true &&
+        String(me.email || "").trim().toLowerCase() === "harshpatil5787@gmail.com"
+      );
+      if (!isStrictOwner) {
+        window.location.replace("dashboard.html");
+        return;
+      }
+
+      const wrap = document.getElementById("qrProtectedWrap");
+      if (wrap) wrap.style.visibility = "visible";
+
+      const qrImg = document.getElementById("installQrImg");
+      const downloadBtn = document.getElementById("downloadQrPngBtn");
+      const printBtn = document.getElementById("printPosterBtn");
+      const statusEl = document.getElementById("qrActionStatus");
+
+      const origin = (window.location.origin || "").replace("://ais-dev-", "://ais-pre-");
+      const targetUrl = origin + "/install.html";
+      const encoded = encodeURIComponent(targetUrl);
+      const svgUrl = "/api/public/install-qr?format=svg&url=" + encoded;
+      const pngUrl = "/api/public/install-qr?format=png&url=" + encoded;
+
+      if (qrImg) {
+        qrImg.src = svgUrl;
+      }
+
+      function showStatus(msg) {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.classList.add("show");
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(blobUrl);
+        }, 4000);
+      }
+
+      function loadImage(src) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { reject(new Error("Image load failed")); };
+          img.src = src;
+        });
+      }
+
+      async function getQrCanvas(size) {
+        const res = await fetch(svgUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("QR fetch failed");
+        let svgText = await res.text();
+        if (!svgText.includes("<svg")) throw new Error("Invalid QR SVG");
+        svgText = svgText.replace(
+          /<svg\b([^>]*)>/i,
+          function (_, attrs) {
+            const cleaned = attrs
+              .replace(/\swidth="[^"]*"/gi, "")
+              .replace(/\sheight="[^"]*"/gi, "");
+            return '<svg' + cleaned + ' width="' + size + '" height="' + size + '">';
+          }
+        );
+        const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+        const svgBlobUrl = URL.createObjectURL(svgBlob);
+        try {
+          const img = await loadImage(svgBlobUrl);
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, size, size);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0, size, size);
+          return canvas;
+        } finally {
+          URL.revokeObjectURL(svgBlobUrl);
+        }
+      }
+
+      function canvasToPngBlob(canvas) {
+        return new Promise(function (resolve, reject) {
+          canvas.toBlob(function (blob) {
+            if (blob && blob.size > 0) resolve(blob);
+            else reject(new Error("Could not encode PNG"));
+          }, "image/png");
+        });
+      }
+
+      async function downloadQrPng() {
+        try {
+          const canvas = await getQrCanvas(1080);
+          const blob = await canvasToPngBlob(canvas);
+          triggerBlobDownload(blob, "campusrecovery-install-qr.png");
+          showStatus("QR PNG downloaded.");
+        } catch (err) {
+          const res = await fetch(pngUrl, { cache: "no-store" });
+          if (!res.ok) throw new Error("Download failed");
+          const buf = await res.arrayBuffer();
+          const sig = new Uint8Array(buf.slice(0, 4));
+          if (sig[0] !== 0x89 || sig[1] !== 0x50 || sig[2] !== 0x4e || sig[3] !== 0x47) {
+            throw new Error("Invalid PNG data");
+          }
+          triggerBlobDownload(new Blob([buf], { type: "image/png" }), "campusrecovery-install-qr.png");
+          showStatus("QR PNG downloaded.");
+        }
+      }
+
+      async function buildPosterPngBlob() {
+        const W = 1200;
+        const H = 1480;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, W, H);
+
+        // Outer border
+        ctx.strokeStyle = "#CBD5E1";
+        ctx.lineWidth = 6;
+        if (ctx.roundRect) {
+          ctx.beginPath();
+          ctx.roundRect(56, 56, W - 112, H - 112, 44);
+          ctx.stroke();
+        } else {
+          ctx.strokeRect(56, 56, W - 112, H - 112);
+        }
+
+        // Brand icon + title (mathematically centered)
+        const brandY = 160;
+        const brandText = "CampusRecovery";
+        ctx.font = "800 44px system-ui, -apple-system, Segoe UI, sans-serif";
+        const brandTextW = ctx.measureText(brandText).width;
+        const iconSize = 72;
+        const gap = 20;
+        const totalBrandW = iconSize + gap + brandTextW;
+        const startX = (W - totalBrandW) / 2;
+
+        try {
+          const icon = await loadImage("/pwa-192x192.png");
+          ctx.save();
+          if (ctx.roundRect) {
+            ctx.beginPath();
+            ctx.roundRect(startX, brandY - iconSize / 2, iconSize, iconSize, 18);
+            ctx.clip();
+          }
+          ctx.drawImage(icon, startX, brandY - iconSize / 2, iconSize, iconSize);
+          ctx.restore();
+        } catch (e) {}
+
+        ctx.fillStyle = "#0F172A";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(brandText, startX + iconSize + gap, brandY);
+        ctx.textAlign = "center";
+
+        // Heading
+        ctx.fillStyle = "#0F172A";
+        ctx.font = "800 50px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillText("Scan to Install", W / 2, 290);
+        ctx.fillText("CampusRecovery App", W / 2, 354);
+
+        // QR Frame
+        const qrBoxSize = 860;
+        const qrBoxX = (W - qrBoxSize) / 2;
+        const qrBoxY = 435;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.strokeStyle = "#0F172A";
+        ctx.lineWidth = 6;
+        if (ctx.roundRect) {
+          ctx.beginPath();
+          ctx.roundRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 36);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+          ctx.strokeRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+        }
+
+        const qrCanvas = await getQrCanvas(760);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(qrCanvas, (W - 760) / 2, qrBoxY + 50, 760, 760);
+
+        // Clean bottom brand mark
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 28px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillText("CampusRecovery", W / 2, 1365);
+
+        return await canvasToPngBlob(canvas);
+      }
+
+      if (downloadBtn) {
+        downloadBtn.addEventListener("click", async function () {
+          downloadBtn.disabled = true;
+          const prevText = downloadBtn.textContent;
+          downloadBtn.textContent = "Preparing PNG...";
+          try {
+            await downloadQrPng();
+          } catch (err) {
+            showStatus("Could not download QR PNG. Please try again.");
+          } finally {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = prevText;
+          }
+        });
+      }
+
+      if (printBtn) {
+        printBtn.addEventListener("click", async function () {
+          const inIframe = (function () {
+            try { return window.self !== window.top; } catch (e) { return true; }
+          })();
+
+          if (inIframe) {
+            printBtn.disabled = true;
+            const prevText = printBtn.textContent;
+            printBtn.textContent = "Preparing Poster...";
+            try {
+              const posterBlob = await buildPosterPngBlob();
+              triggerBlobDownload(posterBlob, "campusrecovery-qr-poster.png");
+              showStatus("Ready-to-print poster downloaded (campusrecovery-qr-poster.png). Open it to print.");
+            } catch (err) {
+              try { window.print(); } catch (e) {}
+              showStatus("Could not prepare poster image. Try opening this page in a new tab to print.");
+            } finally {
+              printBtn.disabled = false;
+              printBtn.textContent = prevText;
+            }
+            return;
+          }
+
+          window.print();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

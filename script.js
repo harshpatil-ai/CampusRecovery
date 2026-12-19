@@ -45,11 +45,15 @@
     if (res.status === 401 && !options.skipAuthRedirect) {
       clearToken();
       window.location.href = "login.html";
-      throw new Error(data.message || "Session expired");
+      const authErr = new Error(data.message || "Session expired");
+      authErr.status = 401;
+      throw authErr;
     }
 
     if (!res.ok) {
-      throw new Error(data.message || "Request failed");
+      const reqErr = new Error(data.message || "Request failed");
+      reqErr.status = res.status;
+      throw reqErr;
     }
 
     if (!parsedJson && url.indexOf("/api/") === 0) {
@@ -786,10 +790,6 @@
               </a>
               <button type="button" class="sidebar-link sidebar-theme-btn" id="dashThemeBtn" data-theme-toggle="true" data-theme-labeled="true" aria-label="Switch to Dark Mode">
                 <span>Dark Mode</span>
-              </button>
-              <button type="button" class="sidebar-link sidebar-theme-btn" data-pwa-install="true" aria-label="Install CampusRecovery App">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                <span>Install App</span>
               </button>
             </nav>
           </div>

@@ -12,8 +12,15 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
-  <title>Owner Control Panel | CampusRecovery</title>
+  <title>CampusRecovery</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    try {
+      if (!localStorage.getItem("campusToken")) {
+        window.location.replace("login.html");
+      }
+    } catch (e) {}
+  </script>
   <style>
     .owner-kpis {
       display: grid;
@@ -167,7 +174,7 @@
   </style>
 </head>
 <body data-workspace-shell="true">
-  <main class="workspace-content">
+  <main class="workspace-content" id="ownerProtectedMain" style="visibility: hidden;">
     <section class="welcome-hero-card" style="margin-bottom: 14px;" aria-label="Owner Control Header">
       <div style="min-width: 0;">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
@@ -179,6 +186,7 @@
         </p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="qr.html" class="btn btn-secondary btn-sm">App QR Code</a>
         <button type="button" class="btn btn-secondary btn-sm" id="ownerRefreshBtn">Refresh Live Data</button>
         <button type="button" class="btn btn-primary btn-sm" id="ownerBackupBtn">Download Backup (.json)</button>
       </div>
@@ -703,10 +711,18 @@
       async function loadOwnerOverview() {
         try {
           const me = await window.CampusPortal.fetchMyProfile();
-          if (!me || !me.isOwner) {
+          const isStrictOwner = Boolean(
+            me &&
+            me.isOwner === true &&
+            String(me.email || "").trim().toLowerCase() === "harshpatil5787@gmail.com"
+          );
+          if (!isStrictOwner) {
             window.location.replace("dashboard.html");
             return;
           }
+          const mainEl = document.getElementById("ownerProtectedMain");
+          if (mainEl) mainEl.style.visibility = "visible";
+          document.title = "Owner Control Panel | CampusRecovery";
           window.CampusPortal.syncShellProfile(me);
           overviewData = await window.CampusPortal.apiFetch("/api/owner/overview");
           const s = overviewData.stats || {};

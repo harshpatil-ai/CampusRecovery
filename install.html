@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1E40AF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CampusApp">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
+  <title>Install CampusRecovery App</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 15% 18%, rgba(30, 64, 175, 0.14), transparent 46%),
+        radial-gradient(circle at 86% 80%, rgba(13, 148, 136, 0.14), transparent 44%),
+        var(--surface-page);
+    }
+
+    .install-gate-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: max(24px, env(safe-area-inset-top, 0px)) 16px max(28px, env(safe-area-inset-bottom, 0px));
+      overflow-x: hidden;
+    }
+
+    .install-gate-card {
+      width: 100%;
+      max-width: 440px;
+      margin: auto 0;
+      box-sizing: border-box;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 24px;
+      padding: 28px 22px 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .install-app-icon {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(30, 64, 175, 0.16);
+      box-shadow: 0 12px 28px rgba(30, 64, 175, 0.22);
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .install-app-icon img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .install-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .install-title {
+      font-size: 25px;
+      line-height: 1.2;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    .install-subtitle {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      margin: 0;
+      max-width: 340px;
+    }
+
+    .install-perks {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 0 4px;
+    }
+
+    .install-perk {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .install-perk-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .install-primary-btn {
+      width: 100%;
+      min-height: 52px;
+      font-size: 15.5px;
+      font-weight: 700;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 12px 24px rgba(30, 64, 175, 0.25);
+    }
+
+    .install-steps-box {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 14px 15px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .install-steps-box.show {
+      display: flex;
+    }
+
+    .install-step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    .install-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .installed-box {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--status-found-bg);
+      border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+
+    .installed-box.show {
+      display: flex;
+    }
+
+    .installed-check {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--status-found);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .install-gate-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-hairline);
+      width: 100%;
+    }
+
+    .install-footer-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .install-footer-links a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .install-footer-links a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    html[data-theme="dark"] .install-gate-card {
+      background: rgba(15, 23, 42, 0.92);
+    }
+  </style>
+</head>
+<body>
+  <main class="install-gate-wrap">
+    <section class="install-gate-card" aria-label="Install CampusRecovery App">
+      <div class="install-app-icon">
+        <img src="/pwa-192x192.png" alt="CampusRecovery App Icon">
+      </div>
+
+      <span class="install-kicker" id="installStatusBadge">Official Campus App</span>
+
+      <h1 class="install-title" id="installHeading">CampusRecovery App</h1>
+
+      <p class="install-subtitle" id="installSubtitle">
+        App download karke seedha Home Screen se use karein, ya agar install nahi karna ho to website use karein.
+      </p>
+
+      <div class="install-perks" id="installPerksRow">
+        <div class="install-perk">
+          <span class="install-perk-icon" aria-hidden="true">&#x26A1;</span>
+          <span>1-Tap Open</span>
+        </div>
+        <div class="install-perk">
+          <span class="install-perk-icon" aria-hidden="true">&#x1F510;</span>
+          <span>Safe Login</span>
+        </div>
+        <div class="install-perk">
+          <span class="install-perk-icon" aria-hidden="true">&#x1F3C6;</span>
+          <span>+5 Pts Rewards</span>
+        </div>
+      </div>
+
+      <div class="installed-box" id="installedBox">
+        <div class="installed-check" aria-hidden="true">&#10003;</div>
+        <strong style="font-size: 16px; color: var(--ink-primary);">CampusRecovery App Ready!</strong>
+        <p style="font-size: 13px; color: var(--ink-secondary); margin: 0;" id="installedMsg">
+          App install ho gaya hai. Opening CampusRecovery...
+        </p>
+        <a href="login.html" class="btn btn-primary install-primary-btn" id="openAppNowBtn">
+          Open CampusRecovery App &rarr;
+        </a>
+      </div>
+
+      <div id="installChoiceStack" style="width: 100%; display: flex; flex-direction: column; gap: 10px;">
+        <button type="button" class="btn btn-primary install-primary-btn" id="installGateBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span id="installGateBtnText">Install App</span>
+        </button>
+
+        <a href="index.html" class="btn btn-secondary" id="browserContinueLink" style="width: 100%; min-height: 46px; justify-content: center; border-radius: 14px; font-weight: 600;">
+          Continue on Website &rarr;
+        </a>
+      </div>
+
+      <div class="install-steps-box" id="installStepsBox" aria-live="polite"></div>
+
+      <div id="installNotice" class="notice-banner" role="status" style="width: 100%; margin: 0;"></div>
+
+      <div class="install-gate-note" id="installGateNote">
+        App install karne ke baad Home Screen par <strong>CampusApp</strong> icon se open karein.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      }
+
+      const installBtn = document.getElementById("installGateBtn");
+      const installBtnText = document.getElementById("installGateBtnText");
+      const installStepsBox = document.getElementById("installStepsBox");
+      const installNotice = document.getElementById("installNotice");
+      const installedBox = document.getElementById("installedBox");
+      const installedMsg = document.getElementById("installedMsg");
+      const installHeading = document.getElementById("installHeading");
+      const installSubtitle = document.getElementById("installSubtitle");
+      const installStatusBadge = document.getElementById("installStatusBadge");
+      const installPerksRow = document.getElementById("installPerksRow");
+      const installGateNote = document.getElementById("installGateNote");
+      const openAppNowBtn = document.getElementById("openAppNowBtn");
+
+      let deferredPrompt = null;
+      const ua = (navigator.userAgent || "").toLowerCase();
+      const isIOS = /iphone|ipad|ipod/.test(ua);
+      const isAndroid = /android/.test(ua);
+      const isInFrame = (function () {
+        try { return window.self !== window.top; } catch (e) { return true; }
+      })();
+      const isStandalone =
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true;
+
+      function getTargetUrl() {
+        try {
+          if (localStorage.getItem("campusToken")) {
+            return "dashboard.html";
+          }
+        } catch (e) {}
+        return "login.html";
+      }
+
+      function showNotice(type, text) {
+        if (!installNotice) return;
+        installNotice.className = "notice-banner show " + (type === "error" ? "notice-error" : "notice-success");
+        installNotice.textContent = text;
+      }
+
+      function showInstalledAndOpen(autoRedirect) {
+        const target = getTargetUrl();
+        const choiceStack = document.getElementById("installChoiceStack");
+        if (openAppNowBtn) openAppNowBtn.setAttribute("href", target);
+        if (choiceStack) choiceStack.style.display = "none";
+        if (installBtn) installBtn.style.display = "none";
+        if (installStepsBox) installStepsBox.classList.remove("show");
+        if (installPerksRow) installPerksRow.style.display = "none";
+        if (installGateNote) installGateNote.style.display = "none";
+        if (installStatusBadge) installStatusBadge.textContent = "Installed";
+        if (installHeading) installHeading.textContent = "CampusRecovery Installed";
+        if (installSubtitle) installSubtitle.textContent = "Aapka CampusRecovery app ready hai. Ab seedha app khul raha hai.";
+        if (installedBox) installedBox.classList.add("show");
+        if (installedMsg) {
+          installedMsg.textContent = autoRedirect
+            ? "Opening CampusRecovery in a moment..."
+            : "Tap below to open CampusRecovery.";
+        }
+        if (autoRedirect) {
+          setTimeout(function () {
+            window.location.replace(target);
+          }, 900);
+        }
+      }
+
+      function renderSteps() {
+        if (!installStepsBox) return;
+        if (isIOS) {
+          installStepsBox.innerHTML =
+            '<div style="font-size:12.5px;font-weight:700;color:var(--ink-primary);">iPhone / iPad par Install Steps:</div>' +
+            '<div class="install-step-row"><span class="install-step-num">1</span><span>Is page ko <strong>Safari</strong> browser mein kholen.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">2</span><span>Neeche toolbar mein <strong>Share</strong> icon tap karein.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">3</span><span><strong>Add to Home Screen</strong> &rarr; <strong>Add</strong> tap karein. Phir Home Screen se app kholen!</span></div>';
+        } else if (isInFrame) {
+          installStepsBox.innerHTML =
+            '<div style="font-size:12.5px;font-weight:700;color:var(--ink-primary);">Install karne ke liye:</div>' +
+            '<div class="install-step-row"><span class="install-step-num">1</span><span>Is link ko apni mobile browser (Chrome / Safari) mein seedha kholen — preview frame install dialog ko block karta hai.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">2</span><span>Phir <strong>Install CampusRecovery App</strong> button tap karein.</span></div>';
+        } else if (isAndroid) {
+          installStepsBox.innerHTML =
+            '<div style="font-size:12.5px;font-weight:700;color:var(--ink-primary);">Android Chrome par Install Steps:</div>' +
+            '<div class="install-step-row"><span class="install-step-num">1</span><span>Top-right browser menu (<strong>&#8942;</strong>) tap karein.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">2</span><span><strong>Install App</strong> ya <strong>Add to Home screen</strong> select karein.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">3</span><span>Download complete hone par Home Screen se <strong>CampusApp</strong> kholen!</span></div>';
+        } else {
+          installStepsBox.innerHTML =
+            '<div style="font-size:12.5px;font-weight:700;color:var(--ink-primary);">Browser se Install Steps:</div>' +
+            '<div class="install-step-row"><span class="install-step-num">1</span><span>Browser address bar mein <strong>Install</strong> icon ya menu (<strong>&#8942;</strong>) click karein.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">2</span><span><strong>Install CampusRecovery App</strong> confirm karein.</span></div>' +
+            '<div class="install-step-row"><span class="install-step-num">3</span><span>Install ke baad app automatically launcher/desktop se khul jayega!</span></div>';
+        }
+        installStepsBox.classList.add("show");
+      }
+
+      if (isStandalone) {
+        showInstalledAndOpen(true);
+        return;
+      }
+
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtnText) installBtnText.textContent = "Install App";
+        if (installStatusBadge) installStatusBadge.textContent = "Ready to Install";
+        if (installStepsBox) installStepsBox.classList.remove("show");
+      });
+
+      window.addEventListener("appinstalled", function () {
+        deferredPrompt = null;
+        showInstalledAndOpen(true);
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener("click", async function () {
+          if (deferredPrompt) {
+            installBtn.disabled = true;
+            try {
+              await deferredPrompt.prompt();
+              const choice = await deferredPrompt.userChoice;
+              deferredPrompt = null;
+              if (choice && choice.outcome === "accepted") {
+                showInstalledAndOpen(true);
+                return;
+              }
+              showNotice("error", "Install cancel ho gaya. App kholne ke liye dobara Install tap karein.");
+            } catch (err) {
+              renderSteps();
+            } finally {
+              installBtn.disabled = false;
+            }
+          } else {
+            renderSteps();
+            showNotice(
+              "success",
+              isIOS
+                ? "iPhone par neeche diye gaye Safari steps follow karke Install karein."
+                : "Neeche diye gaye 2-step guide se CampusRecovery App install karein."
+            );
+          }
+        });
+      }
+
+      if (isIOS) {
+        if (installBtnText) installBtnText.textContent = "How to Install on iPhone";
+        renderSteps();
+      }
+    })();
+  </script>
+</body>
+</html>

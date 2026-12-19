@@ -3,7 +3,7 @@
   "name": "CampusRecovery — Lost & Found",
   "short_name": "CampusApp",
   "description": "Official College Lost & Found Portal with QR Handover Passes, AI Clarity Checks & Live Alerts.",
-  "start_url": "/",
+  "start_url": "/index.html?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],

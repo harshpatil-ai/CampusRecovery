@@ -75,8 +75,12 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      cursor: pointer;
+      cursor: default;
       box-shadow: 0 10px 22px rgba(29, 78, 216, 0.22);
+    }
+
+    .profile-hero-card.is-editing .profile-hero-avatar-btn {
+      cursor: pointer;
     }
 
     .profile-hero-avatar-btn img {
@@ -96,11 +100,15 @@
       background: #FFFFFF;
       color: var(--accent);
       border: 1.5px solid var(--border-strong);
-      display: inline-flex;
+      display: none;
       align-items: center;
       justify-content: center;
       box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
       cursor: pointer;
+    }
+
+    .profile-hero-card.is-editing .avatar-camera-badge {
+      display: inline-flex;
     }
 
     html[data-theme="dark"] .avatar-camera-badge {
@@ -109,11 +117,15 @@
     }
 
     .avatar-action-links {
-      display: flex;
+      display: none;
       align-items: center;
       gap: 8px;
       margin-top: 6px;
       flex-wrap: wrap;
+    }
+
+    .profile-hero-card.is-editing .avatar-action-links {
+      display: flex;
     }
 
     .avatar-mini-btn {
@@ -260,13 +272,13 @@
 <body data-workspace-shell="true">
   <main class="profile-page-wrap">
     <!-- Hero Summary Card -->
-    <section class="profile-hero-card" aria-label="Student Summary">
+    <section class="profile-hero-card" id="profileHeroCard" aria-label="Student Summary">
       <div class="profile-hero-identity">
         <div class="profile-avatar-uploader">
-          <button type="button" class="profile-hero-avatar-btn" id="profAvatarBtn" title="Change profile picture" aria-label="Upload profile picture">
+          <button type="button" class="profile-hero-avatar-btn" id="profAvatarBtn" aria-label="Profile picture">
             <span id="profAvatar">S</span>
           </button>
-          <button type="button" class="avatar-camera-badge" id="avatarCameraBtn" title="Upload photo" aria-label="Upload profile photo">
+          <button type="button" class="avatar-camera-badge" id="avatarCameraBtn" aria-label="Change profile picture">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
@@ -278,7 +290,7 @@
         <div style="min-width: 0;">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <h1 style="font-size: 21px;" id="profFullName">Loading...</h1>
-            <span class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">STUDENT</span>
+            <span id="profRoleBadge" class="status-label" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-size: 10px;">STUDENT</span>
             <span id="profVerifiedBadge" class="status-label status-found" style="display: none; font-size: 10px;">&#10003; Email Verified</span>
           </div>
           <div class="profile-meta-pills">
@@ -286,7 +298,6 @@
             <span style="font-size: 12px; color: var(--accent); font-weight: 600;" id="profRewardsSummary">0 Reward Points</span>
           </div>
           <div class="avatar-action-links">
-            <button type="button" class="avatar-mini-btn" id="uploadPhotoBtn">Upload Photo</button>
             <button type="button" class="avatar-mini-btn" id="removePhotoBtn" style="display: none; color: var(--status-lost);">Remove Photo</button>
           </div>
         </div>
@@ -502,6 +513,7 @@
       const ok = await window.CampusPortal.requireSession();
       if (!ok) return;
 
+      const profileHeroCard = document.getElementById("profileHeroCard");
       const profileForm = document.getElementById("profileForm");
       const profileNotice = document.getElementById("profileNotice");
       const editAllBtn = document.getElementById("editAllBtn");
@@ -511,6 +523,7 @@
       const removePhotoBtn = document.getElementById("removePhotoBtn");
 
       let currentUser = null;
+      let isEditing = false;
 
       function setField(viewId, inputId, value, fallbackText) {
         const val = String(value || "").trim();
@@ -539,6 +552,13 @@
         document.getElementById("profSubtitle").textContent = subParts.join(" • ") || "Private Student Account";
         document.getElementById("profRewardsSummary").textContent = `${Number(user.rewardPoints) || 0} Reward Points • ${Number(user.returnsCount) || 0} Returns`;
 
+        const roleBadge = document.getElementById("profRoleBadge");
+        if (roleBadge) {
+          const strictOwner =
+            user.isOwner === true &&
+            String(user.email || "").trim().toLowerCase() === "harshpatil5787@gmail.com";
+          roleBadge.textContent = strictOwner ? "OWNER" : "STUDENT";
+        }
         const verifiedBadge = document.getElementById("profVerifiedBadge");
         if (verifiedBadge) {
           verifiedBadge.style.display = user.emailVerified ? "inline-flex" : "none";
@@ -566,9 +586,11 @@
       }
 
       function setEditMode(editing) {
-        profileForm.classList.toggle("is-editing", Boolean(editing));
-        editAllBtn.style.display = editing ? "none" : "inline-flex";
-        if (editing) {
+        isEditing = Boolean(editing);
+        profileForm.classList.toggle("is-editing", isEditing);
+        if (profileHeroCard) profileHeroCard.classList.toggle("is-editing", isEditing);
+        editAllBtn.style.display = isEditing ? "none" : "inline-flex";
+        if (isEditing) {
           setTimeout(function () {
             document.getElementById("editFirstName").focus();
           }, 30);
@@ -587,11 +609,11 @@
       });
 
       function triggerPhotoPick() {
+        if (!isEditing) return;
         avatarFileInput.click();
       }
       document.getElementById("profAvatarBtn").addEventListener("click", triggerPhotoPick);
       document.getElementById("avatarCameraBtn").addEventListener("click", triggerPhotoPick);
-      document.getElementById("uploadPhotoBtn").addEventListener("click", triggerPhotoPick);
 
       function compressAvatarToDataUrl(file) {
         return new Promise(function (resolve, reject) {

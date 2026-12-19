@@ -1,9 +1,46 @@
 {
-  "users": [],
+  "users": [
+    {
+      "id": "usr_1797651716677_e3dbcd",
+      "prn": "",
+      "city": "",
+      "name": "Harsh Patil",
+      "year": "",
+      "email": "harshpatil5787@gmail.com",
+      "state": "",
+      "rollNo": "",
+      "country": "India",
+      "lastName": "Patil",
+      "mobileNo": "",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocI4pYh6burps4kmyU2BXFSTdcVvoZGQuHGYM4EkhC4bAOtvIw=s96-c",
+      "createdAt": "2026-12-19T03:41:56.677Z",
+      "firstName": "Harsh",
+      "department": "",
+      "middleName": "",
+      "collegeName": "",
+      "firebaseUid": "OUBawEcGNKUmHZWxqb692zzo72w1",
+      "passwordHash": "",
+      "emailVerified": true
+    }
+  ],
   "items": [],
   "messages": [],
   "claims": [],
   "feedbacks": [],
   "queries": [],
-  "activityLogs": []
+  "activityLogs": [
+    {
+      "id": "act_1797651716677_8293",
+      "action": "ACCOUNT_CREATED",
+      "actorId": "usr_1797651716677_e3dbcd",
+      "summary": "Harsh Patil created an account using Google Sign-In.",
+      "actorPrn": "",
+      "targetId": "usr_1797651716677_e3dbcd",
+      "actorName": "Harsh Patil",
+      "actorRole": "OWNER",
+      "createdAt": "2026-12-19T03:41:56.677Z",
+      "actorEmail": "harshpatil5787@gmail.com",
+      "targetType": "USER"
+    }
+  ]
 }

@@ -1,10 +1,10 @@
-const CACHE_VERSION = "campusrecovery-pwa-v5";
+const CACHE_VERSION = "campusrecovery-pwa-v8";
 const APP_SHELL_ASSETS = [
   "/",
   "/index.html",
+  "/install.html",
   "/login.html",
   "/dashboard.html",
-  "/owner.html",
   "/lost.html",
   "/found.html",
   "/my-reports.html",
@@ -52,8 +52,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never serve stale cached responses for /api/auth/*
-  if (url.pathname.startsWith("/api/auth/")) {
+  // Never intercept auth or QR download responses in SW
+  if (url.pathname.startsWith("/api/auth/") || url.pathname === "/api/public/install-qr") {
     return;
   }
 

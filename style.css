@@ -1109,6 +1109,24 @@ a {
   gap: 20px;
 }
 
+.topbar-brand-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topbar-brand-mark {
+  font-size: 16.5px;
+  gap: 9px;
+}
+
+.topbar-brand-mark .brand-mark-svg {
+  width: 28px;
+  height: 28px;
+}
+
 .workspace-content {
   padding: 32px 28px;
   max-width: 1240px;
@@ -2896,7 +2914,7 @@ html {
 }
 
 .workspace-topbar {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
 }
 
 .mobile-app-dock {
